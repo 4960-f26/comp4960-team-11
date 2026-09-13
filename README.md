@@ -39,3 +39,11 @@ I am a software engineer intern @ mbta
 I like to watch football
 
 I enjoy fishing and playing around with linux
+
+## Omer's Section
+
+I aspire to be a software engeneer 
+
+I like watching Soccer.
+
+In my free time eithe Im playing soccer or at the gym
