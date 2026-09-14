@@ -47,3 +47,10 @@ I aspire to be a software engeneer
 I like watching Soccer.
 
 In my free time eithe Im playing soccer or at the gym
+
+## Jack section
+I am a senior at Wenworth
+
+I have a pet cockatiel
+
+I enjoy playing games with friends and exploring the city
