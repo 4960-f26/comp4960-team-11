@@ -99,7 +99,7 @@ submit later in the semester.>
     3. If the team member remains unresponsive or fails to complete their assigned work, the instructor will be contacted with a breif explanation of the issue and the steps taken to address it.
 
 The goal of this is to resolve problems within the team first while ensureing issues are documented and addressed as fast and fair as possible.
-
+/
 ## Keeping This Contract Current
 
 <How and when you'll revisit this document once it stops matching how you actually work — e.g., a
@@ -114,6 +114,6 @@ standing five-minute check at every sprint retro.>
 | Name | Signature | Date |
 |---|---|---|
 | Josh | Joshua Nardone | 09-13-2026 |
-| | | |
+| Omer | Omer Bashir    | 09-14-2026 |
 | | | |
 | | | |
