@@ -48,7 +48,7 @@ a reviewer and an author disagree about whether a PR is good enough to merge —
 <Your shared bar for calling an issue or PR "done" — e.g., tests pass, PR reviewed and approved, merged
 to main, deployed/demoed.>
 
-- Our definition of done: The requirements before releasing on the PR Template have been met. (TODO: make PR template)
+- Our definition of done: The requirements before releasing on the [PR Template](.github/pull_request_template.md) have been met.
 
 ## "Stuck for 30 Minutes" Rule
 
