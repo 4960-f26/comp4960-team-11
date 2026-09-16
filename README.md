@@ -59,4 +59,4 @@ I enjoy playing games with friends and exploring the city
 
 I am a senior at Wentworth Institute of Technology
 I am a bedroom producer
-I like making music / listening to music
+I like making music / listening to music.
