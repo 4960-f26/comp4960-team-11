@@ -14,8 +14,8 @@
 the rotation order for the rest of the semester.>
 
 - Team name: COMP4960-Team11
-- Joshua Nardone - nardonej3@wit.edu/781-640-9871/Jothua. - 1st Scrum Master
-- Omer - {contact info} - {Scrum master rotation}
+- Joshua Nardone - nardonej3@wit.edu/781-640-9871 - 1st Scrum Master
+- Omer - bashiro@wit.edu/617-939-1239 - 3rd scrum master
 - Jack - meyerj11@wit.edu/201-574-5457 - 2nd scrum master
 - Jon -{contact info} - {Scrum master rotation}
 
