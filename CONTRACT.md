@@ -16,7 +16,7 @@ the rotation order for the rest of the semester.>
 - Team name: COMP4960-Team11
 - Joshua Nardone - nardonej3@wit.edu/781-640-9871/Jothua. - 1st Scrum Master
 - Omer - {contact info} - {Scrum master rotation}
-- Jack - {contact info} - {Scrum master rotation}
+- Jack - meyerj11@wit.edu/201-574-5457 - 2nd scrum master
 - Jon -{contact info} - {Scrum master rotation}
 
 ## How We Communicate
@@ -78,7 +78,7 @@ everything an AI produces, and no one commits code they don't understand.>
 - Category 1 log location: `AI_LOG.md` at the repo root (see that file).
 
 
-- Josh's opinon: 
+- Team's opinon: 
     If ai is used, the following should be added into the AI_LOG.md
         - User/Time/Prompt
 
@@ -115,5 +115,5 @@ standing five-minute check at every sprint retro.>
 |---|---|---|
 | Josh | Joshua Nardone | 09-13-2026 |
 | Omer | Omer Bashir    | 09-14-2026 |
-| | | |
+| Jack | Jack Meyer     | 09-16-2026 |
 | | | |
