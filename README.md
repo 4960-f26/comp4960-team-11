@@ -42,14 +42,14 @@ I enjoy fishing and playing around with linux
 
 ## Omer's Section
 
-I aspire to be a software engeneer 
+I aspire to be a software engineer 
 
 I like watching Soccer.
 
-In my free time eithe Im playing soccer or at the gym
+In my free time either Im playing soccer or at the gym
 
 ## Jack section
-I am a senior at Wenworth
+I am a senior at Wentworth
 
 I have a pet cockatiel
 
