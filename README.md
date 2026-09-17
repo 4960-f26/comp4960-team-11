@@ -54,3 +54,11 @@ I am a senior at Wenworth
 I have a pet cockatiel
 
 I enjoy playing games with friends and exploring the city
+
+## Jon section
+
+I am a senior at Wentworth Institute of Technology
+
+I have a pet dog
+
+I like listening to music.
