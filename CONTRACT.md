@@ -14,7 +14,7 @@
 - Joshua Nardone - nardonej3@wit.edu/781-640-9871 - 1st Scrum Master
 - Omer - bashiro@wit.edu/617-939-1239 - 3rd scrum master
 - Jack - meyerj11@wit.edu/201-574-5457 - 2nd scrum master
-- Jon -{contact info} - {Scrum master rotation}
+- Jon - huaphanj@wit.edu/617-959-3357 - 4th Scrum Master
 
 ## How We Communicate
 
