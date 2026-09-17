@@ -1,44 +1,15 @@
-# Python bytecode and caches
+# Python-generated files
 __pycache__/
 *.py[cod]
-*$py.class
 .pytest_cache/
 .ruff_cache/
-.mypy_cache/
-.coverage
-.coverage.*
-htmlcov/
 
-# Virtual environments
+# uv virtual environment
 .venv/
-venv/
-env/
-ENV/
 
-# Packaging and build output
-build/
-dist/
-*.egg-info/
-.eggs/
-
-# Local configuration and secrets
-.env
-.env.*
-!.env.example
-!.env.template
-
-# Editors and IDEs
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-
-# Operating system files
-.DS_Store
+# Windows metadata
 Thumbs.db
+Desktop.ini
 
-# Logs and temporary files
-*.log
-*.tmp
-*.temp
+# macOS metadata
+.DS_Store
