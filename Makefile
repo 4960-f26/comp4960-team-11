@@ -1,7 +1,13 @@
 .PHONY: install lint lint-md format test check
 
+CYAN := $(shell tput setaf 6 2>/dev/null)
+GREEN := $(shell tput setaf 2 2>/dev/null)
+RESET := $(shell tput sgr0 2>/dev/null)
+
 install:
 	uv sync
+	@echo "$(CYAN)To activate the virtual environment run:$(RESET)"
+	@echo "$(GREEN)source .venv/bin/activate$(RESET)"
 
 lint:
 	uv run ruff check .
