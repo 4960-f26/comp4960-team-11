@@ -21,11 +21,21 @@ Put application code in a top-level package (e.g. `src/` or `app/`) and tests in
 ## Run it locally
 
 ```bash
-uv sync
-uv run pytest -q
+make install
+make check
 ```
 
 Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it is not already available. Add dependencies with `uv add <package>` and development tools with `uv add --dev <package>`.
+
+Common commands:
+
+```bash
+make install  # Install dependencies
+make lint     # Run Ruff linting
+make format   # Format Python files with Ruff
+make test     # Run the test suite
+make check    # Run linting and tests
+```
 
 ## Note: `.gitignore` is intentionally NOT included
 
