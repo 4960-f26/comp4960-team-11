@@ -32,6 +32,7 @@ Common commands:
 ```bash
 make install  # Install dependencies
 make lint     # Run Ruff linting
+make lint-md  # Spell-check Markdown files
 make format   # Format Python files with Ruff
 make test     # Run the test suite
 make check    # Run linting and tests

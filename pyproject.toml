@@ -8,9 +8,14 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "codespell>=2.4.3",
     "pytest>=8.4.2",
     "ruff>=0.13.0",
 ]
 
 [tool.uv]
 package = false
+
+[tool.codespell]
+skip = "uv.lock,.git,.venv"
+ignore-words-list = "wit"
