@@ -75,3 +75,11 @@ I am a senior at Wentworth Institute of Technology
 I have a pet dog
 
 I like listening to music.
+
+## Gabriel section
+
+I like listening to/making music 
+
+I aspire to be a game designer
+
+I like photography and film
