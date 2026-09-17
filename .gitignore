@@ -13,3 +13,6 @@ Desktop.ini
 
 # macOS metadata
 .DS_Store
+
+# environment variables
+.env
