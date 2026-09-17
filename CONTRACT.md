@@ -12,7 +12,6 @@
 
 - Team name: COMP4960-Team-11
 - Joshua Nardone - nardonej3@wit.edu/781-640-9871 - 1st Scrum Master
-- Omer - bashiro@wit.edu/617-939-1239 - 3rd scrum master
 - Jack - meyerj11@wit.edu/201-574-5457 - 2nd scrum master
 - Jon - huaphanj@wit.edu/617-959-3357 - 4th Scrum Master
 - Gabriel - diazj18@wit.edu/201-694-7178 - 5th Scrum Master
@@ -79,7 +78,6 @@ The goal of this is to resolve problems within the team first while ensuring iss
 | Name | Signature | Date |
 |---|---|---|
 | Josh | Joshua Nardone | 09-13-2026 |
-| Omer | Omer Bashir    | 09-14-2026 |
 | Jack | Jack Meyer     | 09-16-2026 |
 | Jon  | Jonathan Hua-Phan | 09-17-2026 |
 | Gabriel | Gabriel Diaz | 09-17-2026 |
