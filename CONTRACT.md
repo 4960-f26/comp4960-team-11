@@ -80,4 +80,4 @@ The goal of this is to resolve problems within the team first while ensuring iss
 | Josh | Joshua Nardone | 09-13-2026 |
 | Omer | Omer Bashir    | 09-14-2026 |
 | Jack | Jack Meyer     | 09-16-2026 |
-| Jon  | | |
+| Jon  | Jonathan Hua-Phan | 09-17-2026 |
