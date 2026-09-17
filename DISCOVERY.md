@@ -136,6 +136,7 @@ Part 3
 
 What is due today? 
 
+
 - A draft DISCOVERY.md on a branch or in a pull request. 
 
 - Five ranked assumptions. 
@@ -149,3 +150,8 @@ What is due today?
 - One recorded Keep, Stop, or Try action. 
 
 - Evidence of each member’s visible contribution for the possible individual studio check. 
+
+
+challenge from team 7:
+
+How do you deal with receiving specialist, entering and referring data that is faulty?
