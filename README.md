@@ -11,7 +11,8 @@ This is the starter template every team repository is created from. It gives you
 - **`docs/adr/ADR_Template.md`** — copy to `docs/adr/NNN-title.md` for each consequential decision (minimum 3). Your Design Document summarizes these; the files in the repo are the source of truth.
 - **`.github/workflows/ci.yml`** — a GitHub Actions CI stub (lint + tests) that runs on every pull request. It comes fully alive in Lab 8; it already runs the smoke test below.
 - **`tests/test_smoke.py`** — one trivial passing test so CI is green from day one. Replace and extend it with real tests.
-- **`requirements.txt`** — Python dependencies (starts with `pytest` + `ruff`; add your stack, e.g. `fastapi`/`uvicorn` or `streamlit`).
+- **`pyproject.toml`** — project metadata and Python dependencies, managed with [uv](https://docs.astral.sh/uv/).
+- **`uv.lock`** — the exact resolved dependency versions used locally and in CI.
 
 ## Where your code goes
 
@@ -20,9 +21,21 @@ Put application code in a top-level package (e.g. `src/` or `app/`) and tests in
 ## Run it locally
 
 ```bash
-python -m venv .venv && source .venv/bin/activate    # Windows: .venv\Scripts\activate
-pip install -r requirements.txt
-pytest -q
+make install
+make check
+```
+
+Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it is not already available. Add dependencies with `uv add <package>` and development tools with `uv add --dev <package>`.
+
+Common commands:
+
+```bash
+make install  # Install dependencies
+make lint     # Run Ruff linting
+make lint-md  # Spell-check Markdown files
+make format   # Format Python files with Ruff
+make test     # Run the test suite
+make check    # Run linting and tests
 ```
 
 ## Note: `.gitignore` is intentionally NOT included
@@ -46,3 +59,19 @@ I am a senior at Wentworth
 I have a pet cockatiel
 
 I enjoy playing games with friends and exploring the city
+
+## Jon section
+
+I am a senior at Wentworth Institute of Technology
+
+I have a pet dog
+
+I like listening to music.
+
+## Gabriel section
+
+I like listening to/making music 
+
+I aspire to be a game designer
+
+I like photography and film
