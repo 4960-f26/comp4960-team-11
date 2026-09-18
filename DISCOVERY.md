@@ -154,4 +154,4 @@ What is due today?
 
 challenge from team 7:
 
-How do you deal with receiving specialist, entering and referring data that is faulty?
+How do you deal with receiving specialist, entering and referring data that is faulty or out of their scope?
