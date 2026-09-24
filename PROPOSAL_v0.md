@@ -1,10 +1,12 @@
 ## 1. Problem Statement
 
-Frpmt desk and referral coordinateors can take raegferrals, all info is manually added and updated in a spreadsheet. There is a monthly cleanup which is also manual which causes data to be lost and inaccurate, the referrals have 3 states, pending, done, or in-progress. Some referrals have no action on them in months
+Referrals are being lost and mishandled, both front desk personnel and referral coordinators are entering and updating data in a spreadsheet which is causing data to be duplicated, lost, and/or inaccurate. Also, there is a monthly data entry cleanup that causes a ton of overhead work and wasted time. This "Manual entry of referral information eats up the most time", if it could be replaced, referral coordinators could spend their time tackling higher profile tasks.
 
-The annual entry of referrals takes up a ton of time and data can be lost
+### Feedback From Professional:
 
-Referrals are being lost and mishandled, both front desk personell and referral coordinators are entering and updating data in a spreadsheet which is causing data to be duplicated, lost, and/or inaccurate. Also, there is a monthly data entry cleanup that causes a ton of overhead work and wasted time. This "Manual entry of referral information eats up the most time", if it could be replaced, referral coordinators could spend their time tackling higher profile tasks.
+### How we plan to approach it:
+
+Website where there is a table of all referrals where the user can sort, search, filter, edit, and create referrals. The permissions the user has will be determined based on their role at the clinic. Once the data is entered/updated an api call will be made to the BE where then the updated data data is stored in the DB. 
 
 ## 2. Approved Pathway & Readiness-Gate Status
 
