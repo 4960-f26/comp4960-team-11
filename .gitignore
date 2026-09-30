@@ -1,3 +1,5 @@
+# OpenAI Codex was used to generate and review this .gitignore before human review.
+
 # Python-generated files
 __pycache__/
 *.py[cod]
