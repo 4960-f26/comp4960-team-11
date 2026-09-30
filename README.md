@@ -62,7 +62,7 @@ I like watching Soccer.
 In my free time either Im playing soccer or at the gym
 
 ## Jack section
-I am a senior at Wentworth
+I am a senior at Wentworth Institute of Technology
 
 I have a pet cockatiel
 
