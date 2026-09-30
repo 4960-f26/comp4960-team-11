@@ -1,157 +1,70 @@
- 
+# Discovery Decision Record
 
-Part 1 
+## Problem and MVP hypothesis
 
-    The affected stakeholders are Patients using the system, clinicians, managers and coordinators. The current difficulty is that data is being lost, inconsistent or repeat data, unreliable, and requiring manual intervention to clean it up. The consequences are that users are unable to reliably view data. 
-     
+Referral coordinators and clinicians need a reliable way to receive, review, and update referrals because the current workflow can lose records, create duplicates, and require manual cleanup. These failures make referral status unreliable and can delay a patient's next step.
 
-    The clinicians are primary stakeholders. 
-     
+Our MVP hypothesis is that one clinic can reduce missing and duplicate referral records with a single workflow that:
 
--MVP: 
-We could help the clinicians complete their daily data entry tasks by updating their current workflow to be more accurate and automated, along with app with a UI that's easy to understand so that all the data is in one place, while restricting users to enter data without approval from a higher-up. 
+1. accepts a referral from an approved source;
+2. validates required fields and flags a possible duplicate;
+3. lets an authorized coordinator review, correct, and assign the referral;
+4. lets an authorized clinician update its status; and
+5. preserves the referral's source, status, and change history so staff can verify what happened.
 
- 
+The first release will not replace a patient portal, automate clinical decisions, or support every hospital integration. If direct source-system access is unavailable, the team will test the same workflow with de-identified sample referrals submitted through a controlled import.
 
-Part 2 
+## Stakeholder map
 
-“Assumption cards” are just a structured way to capture claims the team is relying on but has not yet verified.  
+| Category | Stakeholders | Need or authority |
+|---|---|---|
+| Primary users | Referral coordinators and clinicians | Enter, review, assign, and update referrals during daily work. |
+| Operators | Clinic managers and designated system administrators | Manage access, resolve workflow exceptions, and monitor data quality. |
+| Decision makers | Clinic leadership and the project sponsor | Approve workflow changes, MVP scope, and rollout. |
+| Owners and funders | Participating clinic or health system | Own the operational process and fund continued use. |
+| Affected parties | Patients and receiving specialists | Depend on accurate, timely referrals but do not control the system. |
+| Support | IT and integration support staff | Maintain access, imports, and connections to source systems. |
+| Privacy and compliance oversight | Privacy, security, and compliance staff | Approve data handling, access controls, retention, and audit requirements. |
 
-  
+Clinic leadership decides whether the MVP may be piloted. Privacy and compliance staff may block a workflow that does not meet data-handling requirements. Clinic managers define operational roles, while coordinators and clinicians supply evidence about whether the workflow is usable and accurate.
 
-Patients, referral coordinators, clinicians, receiving specialists, clinic 
-managers, and privacy or compliance staff 
+## Ranked assumptions and readiness gates
 
- 
+Rank 1 is the greatest risk. Each assumption states what we believe, what evidence would test it, and what changes if it is false.
 
-Use this format for each card: card 1 
+| Rank | Readiness Gate area | Testable assumption | Evidence needed | Consequence if false |
+|---:|---|---|---|---|
+| 1 | Problem and users | Coordinators and clinicians experience missing or duplicate referrals often enough that review and correction are priority problems. | Interviews with at least two representatives of each role plus an anonymized count or sample of exceptions from a recent period. | Reframe the problem around the failure staff identify as more frequent or costly. |
+| 2 | Data/API/system access and fallback | The clinic can provide either a documented referral interface or representative, de-identified sample records with required fields and source identifiers. | Sponsor confirmation, a field list or API documentation, and a usable sample record approved for the team. | Use a controlled file import and synthetic data; remove live integration from the MVP. |
+| 3 | Evidence that the problem matters | Resolving referral exceptions consumes measurable staff time or delays patient processing. | Current handling-time estimates, delay examples, and the number of manual interventions from coordinators or managers. | Lower the feature's priority or choose a problem with clearer operational impact. |
+| 4 | Feasible independent MVP | One clinic can use the proposed intake-to-status workflow without replacing its patient portal or clinical record system. | A workflow review in which users identify all required handoffs and no missing external dependency blocks completion. | Narrow the MVP to validation and exception tracking at a single handoff. |
+| 5 | Technical and verification approach | Required-field validation, source identifiers, duplicate warnings, role-based access, and an audit trail are sufficient controls for an initial pilot. | Acceptance criteria reviewed by users, IT, and privacy/compliance staff, followed by tests using normal, duplicate, incomplete, and unauthorized cases. | Add the required control or stop the pilot if the control cannot be verified. |
 
-- Assumption: We believe the patients currently need a more reliable and informative portal where they can submit information securely. 
+## Ranked discovery questions
 
-- Consequence: If this is wrong, patients will submit information that may have already been submitted or there could be confusion regarding status and information. 
+These questions are open-ended and tied to the assumption with the same rank.
 
-- Evidence needed: One of the current issues is that patients submit information multiple times, leading to duplicates and more confusion for clinicians. 
+| Rank | Ask | Discovery question | Decision affected |
+|---:|---|---|---|
+| 1 | Coordinators and clinicians | Walk us through the last referral that required correction or follow-up. Where did the problem first appear, and what did you do next? | Determines the primary user, failure point, and first workflow capability. |
+| 2 | Sponsor, IT, and privacy/compliance | What referral data can the team use for development and testing, how can it be accessed, and what restrictions apply? | Chooses API integration, controlled import, or synthetic-data fallback and bounds the fields stored. |
+| 3 | Coordinators and clinic managers | How do you currently notice, measure, and resolve referral exceptions, and what does that work cost in time or delay? | Determines whether the problem merits priority and establishes a baseline success measure. |
+| 4 | Coordinators, clinicians, and receiving specialists | From receipt through completion, what handoffs and status changes must occur for one referral to be considered successfully processed? | Defines the MVP boundary and exposes dependencies that must be included or deferred. |
+| 5 | IT and privacy/compliance | What must be recorded, restricted, or reviewed before staff may use this workflow with referral data? | Defines security and audit acceptance criteria and whether a pilot is feasible. |
 
-- Question: What changes would help make the current information submission process better? 
+## Evidence plan and success measures
 
-- Risk rank: 1 
- 
+- Preserve interview notes and decisions in issues labeled `discovery`; assign an owner and close each issue with a link to its evidence.
+- Validate the workflow with coordinators, clinicians, IT, and privacy/compliance before implementation.
+- Establish baselines for exception count, manual handling time, and time from referral receipt to its next valid status.
+- For an MVP evaluation, compare those measures with the existing process and record unresolved exceptions rather than silently correcting or discarding them.
 
-Use this format for each card: card 2 
+## Sibling-team challenge and action
 
-- Assumption: We believe the referral coordinators currently need a more consistent, and automated system where they can coordinate referrals with more ease. 
+Team 7 asked: "How do you deal with receiving specialists entering and referring data that is faulty?"
 
-- Consequence: If this is wrong, coordinators will have inconsistent data, and a system that requires heavy manual maintenance and intervention. 
+**Try:** Beginning with the next discovery session, use one faulty-referral scenario in every workflow review. Ask the participant to identify who detects the fault, who may correct it, what status it receives, and what history must be retained. Convert the answers into acceptance criteria for validation, permissions, and audit history before implementation begins.
 
-- Evidence needed: A current issue is that there is inconsistent and/or lost data within the system. The system itself also requires monthly manual maintenance/intervention.  
+Expected next-lab behavior: the team will bring the scenario and resulting acceptance criteria to planning, and will not mark the referral workflow ready until the responsible role and correction path are explicit.
 
-- Question: What changes would make the system more consistent, or easier to automate? 
-
-- Risk rank: 2 
- 
-
-Use this format for each card: card 3 
-
-- Assumption: We believe [receiving specialists] currently does or needs [the proper receipts of the data for every patient for the database of medical supplies]. 
-
-- Consequence: If this is wrong, [receiving specialists will be receiving incomplete, unproper or wrong information when filling out medical supplies and patient history in the database]. 
-
-- Evidence needed: Duplicate or wrong information will be printed out, leading to a liability in the system to print the right information for their patients. 
-
-- Question: How will the database be made easier to automatically or manually fill out the data as cleanly as possible? 
-
-- Risk rank: 4 
- 
-
-Use this format for each card: card 4 
-
-- Assumption: We believe compliance staff currently need better/more accurate tracking of data. 
-
-- Consequence: If this is wrong, a new data tracking/categorization process may provide little value. 
-
-- Evidence needed: Investigating past records that were viewed/edited by the compliance staff. 
-
-- Question: Walk us through how you find a patient's data, how you update it, and how you use it . 
-
-- Risk rank: 5. 
- 
-
-Use this format for each card: card 5 
-
-- Assumption: We believe clinic managers currently lose records of patients due to the inconsistent status and repeat information. 
-
-- Consequence: If this is wrong, automated tracking of data and classification may provide little no value. 
-
-- Evidence needed: An investigation into the software the clinic managers are currently using would allow us to see where the process is failing. 
-
-- Question: Walk us through the process of updating or adding data into a patient's profile? 
-
-- Risk rank: 3 
-
-   
-
-Create one assumption in each readiness area: 
-
-1. Problem and users - 1 
-
-2. Evidence that the problem matters - 5 
-
-3. Feasible independent MVP - 2 
-
-4. Data/API/system access and fallback - 4 
-
-5. Technical and verification approach - 3 
-
- 
-
-Part 3 
-
-     Patient: What changes would help make the current information submission process better? 
-
-    Assuming the submission process is slow and inaccurate 
-
-    If they said it was slow but accurate, we could prioritize speeding up the API calls or removing unnecessary API calls. 
-
-    Patient: How have you been impacted by incorrect data or data loss? 
-
-    If the patient has had some of their data lost or be recorded incorrectly 
-
-    If the patient said that they had data incorrectly recorded, we could add a system that checks previous records for inconsistencies.  
-
-    Patient: How do you submit your data? 
-    			Through the app on my device for each appointment and fill out the 			forms provided before or during the appointment. 
-
-		      1. Check to see if the app is compliant in saving, autosaving and 				drafting forms that are filled out for the patient.  
-
-     Coordinators: If you could have one thing to make the data entry process easier, what would it be? 
-
-    We are assuming that the data entry process is inaccurate and slow 
-    	1. If we are told it is inaccurate but fast, we can debug where the data is going wrong and create a system to try and correct the losses along the way. 
-
-    Coordinators: How much time would you save if the data entry process was automated? 
-
-    I would save hours as I wouldn’t need to manually intervene with any incorrect data in the system. 
-
-    If dealing with incorrect or inconsistent data was the main issue, we could have a validation process that flags any issue and then corrects it or offers simple solutions.  
-
-What is due today? 
-
-
-- A draft DISCOVERY.md on a branch or in a pull request. 
-
-- Five ranked assumptions. 
-
-- Five discovery questions linked to those assumptions. 
-
-- Discovery-labeled GitHub issues. 
-
-- The sibling team’s challenge. 
-
-- One recorded Keep, Stop, or Try action. 
-
-- Evidence of each member’s visible contribution for the possible individual studio check. 
-
-
-challenge from team 7:
-
-How do you deal with receiving specialist, entering and referring data that is faulty?
+> Created with assistance from OpenAI Codex to restructure the existing discovery evidence into a testable decision record; verified by the team against the instructor feedback and through pull-request review.
