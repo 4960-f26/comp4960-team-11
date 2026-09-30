@@ -12,10 +12,9 @@
 
 - Team name: COMP4960-Team-11
 - Joshua Nardone - nardonej3@wit.edu/781-640-9871 - 1st Scrum Master
-- Omer - bashiro@wit.edu/617-939-1239 - 3rd scrum master
 - Jack - meyerj11@wit.edu/201-574-5457 - 2nd scrum master
-- Jon - huaphanj@wit.edu/617-959-3357 - 4th Scrum Master
-- Gabriel - diazj18@wit.edu/201-694-7178 - 5th Scrum Master
+- Jon - huaphanj@wit.edu/617-959-3357 - 3rd Scrum Master
+- Gabriel - diazj18@wit.edu/201-694-7178 - 4th Scrum Master
 
 ## How We Communicate
 
@@ -72,14 +71,15 @@ The goal of this is to resolve problems within the team first while ensuring iss
 
 ## Keeping This Contract Current
 
-- Our check-in plan: If a problem with the contract arises it will be resolved via a discord call or chat that has a majority agreeance.
+- Our check-in plan: At the first team meeting of every sprint, the Scrum Master will lead a five-minute review of this agreement. The team will confirm that the communication, review, and escalation rules still match how we work and will open a reviewed pull request for any agreed change. Urgent issues may also be raised in Discord between scheduled reviews and decided by a majority of active members.
+
+> Created with assistance from OpenAI Codex to make the maintenance cadence specific; verified by the team through pull-request review.
 
 ## Signatures
 
 | Name | Signature | Date |
 |---|---|---|
 | Josh | Joshua Nardone | 09-13-2026 |
-| Omer | Omer Bashir    | 09-14-2026 |
 | Jack | Jack Meyer     | 09-16-2026 |
 | Jon  | Jonathan Hua-Phan | 09-17-2026 |
 | Gabriel | Gabriel Diaz | 09-17-2026 |
