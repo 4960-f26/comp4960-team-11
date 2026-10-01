@@ -18,7 +18,8 @@
 |---|---|---|---|---|---|
 | 2026-09-18 | EXAMPLE — A. Rivera | GitHub Copilot Chat | Generated pytest fixtures for the `Order` model | Ran the full test suite locally + read every assertion line by line | PR #12 |
 | 2026-09-22 | EXAMPLE — J. Kim | Claude | Drafted the GitHub Actions CI YAML (lint + test workflow) | Green CI run on the PR + reviewed each step against the Actions docs | commit abc123 |
-| 2026-09-17 | Josh Nardone | OpenAI Codex | Reviewed and removed unused `.gitignore` rules, retaining rules relevant to the team's Python, uv, Linux, Windows, and macOS workflow | Confirmed current generated files remain ignored with `git status --ignored` and checked the diff with `git diff --check` | 6e96f31de |
+| 2026-09-17 | Josh Nardone | OpenAI Codex | Generated and reviewed `.gitignore` before human review | Confirmed current generated files remain ignored with `git status --ignored` and checked the diff with `git diff --check` | 6e96f31de |
+| 2026-09-30 | Josh Nardone | OpenAI Codex | Clarified the `.gitignore` review record and removed the tracked `.DS_Store` file in response to Labs 1–2 feedback | Checked ignored-file behavior, repository status, and the final diff | Pending resubmission PR |
 | | | | | | |
 
 *The two EXAMPLE rows show the format — replace them with your team's real entries. Add a row every time
