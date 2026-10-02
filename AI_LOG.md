@@ -16,14 +16,9 @@
 
 | Date | Who | Tool | What it helped with | How we verified it | Commit/PR |
 |---|---|---|---|---|---|
-| 2026-09-18 | EXAMPLE — A. Rivera | GitHub Copilot Chat | Generated pytest fixtures for the `Order` model | Ran the full test suite locally + read every assertion line by line | PR #12 |
-| 2026-09-22 | EXAMPLE — J. Kim | Claude | Drafted the GitHub Actions CI YAML (lint + test workflow) | Green CI run on the PR + reviewed each step against the Actions docs | commit abc123 |
 | 2026-09-17 | Josh Nardone | OpenAI Codex | Generated and reviewed `.gitignore` before human review | Confirmed current generated files remain ignored with `git status --ignored` and checked the diff with `git diff --check` | 6e96f31de |
 | 2026-09-30 | Josh Nardone | OpenAI Codex | Clarified the `.gitignore` review record and removed the tracked `.DS_Store` file in response to Labs 1–2 feedback | Checked ignored-file behavior, repository status, and the final diff | Pending resubmission PR |
-| | | | | | |
-
-*The two EXAMPLE rows show the format — replace them with your team's real entries. Add a row every time
-this happens; don't batch them up at the end.*
+| 2026-10-01 | Josh Nardone | OpenAI Codex | Converted the proposal PDF to Markdown; organized existing interview material into concise question notes; aligned stakeholder claims with evidence; clarified the MVP, team process, acceptance criteria, and risk tests; formatted the AI disclosure by section; and removed template rows from this log | Cross-checked the changes against the source PDF, faculty case brief, `INTERVIEW_NOTES.md`, `CONTRACT.md`, the course schedule, the pull-request template, the CI workflow, and the proposal rubric, then ran `git diff --check` | Pending |
 
 ## Category 2 — Limited Use / Attribution Required (shown for reference)
 
