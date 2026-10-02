@@ -5,6 +5,29 @@
 - Community Care operates three clinics.
 - The primary bottleneck is the referral process, particularly referral intake, tracking, and management.
 
+## In Jordan's Words: “What do you want us to build?”
+
+> I need a simple web application that helps our staff enter and track patient referrals without searching through spreadsheets, faxes, and several specialist portals. Front-desk staff should be able to see a referral’s current status, referral coordinators should be able to track what still needs attention, and I need an audit trail and a monthly status report that does not take two days to assemble.
+>
+> I care more about fewer referrals falling through the cracks than about flashy features. It needs to be affordable, easy for staff to learn, and maintainable without a full-time IT department. I’m looking to you to recommend the right workflow and MVP.
+
+## Interview Questions and Notes
+
+### What is the main way referrals are submitted?
+
+- **Interviewee:** Jordan, referral coordinator
+- **Notes:** Most referrals arrive from primary care providers by fax or phone, though patients may also call or visit in person. Front-desk staff or a referral coordinator then creates an intake report.
+
+### Walk me through your day as a referral coordinator.
+
+- **Interviewee:** Jordan, referral coordinator
+- **Notes:** Referral coordinators manually track referrals, authorization, statuses, and appointment outcomes in a shared spreadsheet. Manual data entry and monthly report preparation take up much of their time.
+
+### What are some of the biggest challenges to your jobs?
+
+- **Interviewee:** Jordan, referral coordinator
+- **Notes:** The growing spreadsheet and multiple intake channels make referrals difficult to organize and monitor. Managers have limited status visibility, and monthly reporting requires additional manual work.
+
 ## Stakeholders and Responsibilities
 
 - **Front-desk staff:** Receive referrals and can create referral intake reports.
@@ -13,18 +36,6 @@
 - **Operations managers:** Need visibility into referral statuses and a clear history of referral activity.
 - **IT staff:** Support the clinic's existing tools and systems.
 - **Patients:** Need to be connected with the appropriate specialist through the referral process.
-
-## Current Referral Workflow
-
-1. A referral enters the clinic through one of several channels:
-   - A PCP office sends it by fax or provides it by phone.
-   - A patient calls the clinic about a referral.
-   - A patient visits the clinic and reports that they have a referral.
-2. Front-desk staff or a referral coordinator creates a referral intake report.
-3. Staff record the referral in a shared Excel spreadsheet for manual tracking.
-4. Staff determine whether the patient's insurance requires prior authorization and check whether authorization already exists.
-5. Once the required information and authorization are confirmed, staff update the referral's status in the spreadsheet.
-6. Staff continue tracking the referral, including whether the patient attends or cancels the appointment.
 
 ## Referral Intake Information
 
@@ -38,13 +49,6 @@ The intake report may include:
 - Urgency
 - Insurance information
 - Supporting documents
-
-## Current Tracking and Reporting
-
-- All referrals—including pending, in-process, and completed referrals—are stored in the same continuously growing spreadsheet.
-- Monthly reports are manually created from the spreadsheet.
-- Operations managers cannot easily determine the current status of referrals.
-- The system needs secure, role-appropriate login access because referrals contain personal and health information.
 
 ## Main Pain Points
 
