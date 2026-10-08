@@ -16,31 +16,39 @@ http://localhost:5173    →      http://localhost:8000   →   localhost:5432
 
 ## Run locally
 
-Install the Python and frontend dependencies:
+Install the frontend dependencies:
 
 ```bash
-make install
+npm ci --prefix frontend
 ```
 
-Start PostgreSQL and wait for it to become healthy:
+Build and start the FastAPI backend and PostgreSQL database:
 
 ```bash
-make db-up
+make build-up
 ```
 
-Start the backend in a second terminal:
-
-```bash
-make backend
-```
-
-Start the frontend in a third terminal:
+Start the frontend in a second terminal:
 
 ```bash
 make frontend
 ```
 
 Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+Stop the backend and database without deleting the PostgreSQL volume:
+
+```bash
+make down
+```
+
+For backend development without rebuilding its container after every change, install all dependencies and run PostgreSQL and FastAPI separately:
+
+```bash
+make install
+make db-up
+make backend
+```
 
 The default local values are listed in `example.env`. Override them with environment variables when needed:
 
@@ -80,10 +88,10 @@ make frontend-lint
 make frontend-build
 ```
 
-Stop the local database without deleting its named volume:
+Stop the local backend and database without deleting the named PostgreSQL volume:
 
 ```bash
-make db-down
+make down
 ```
 
 ## Repository documentation

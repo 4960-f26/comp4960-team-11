@@ -1,4 +1,4 @@
-.PHONY: backend check db-down db-up format frontend frontend-build frontend-lint install lint lint-md test
+.PHONY: backend build-up check db-down db-up down format frontend frontend-build frontend-lint install lint lint-md test
 
 CYAN := $(shell tput setaf 6 2>/dev/null)
 GREEN := $(shell tput setaf 2 2>/dev/null)
@@ -13,8 +13,13 @@ install:
 db-up:
 	docker compose up -d --wait db
 
-db-down:
+build-up:
+	docker compose up -d --build --wait backend
+
+down:
 	docker compose down
+
+db-down: down
 
 backend:
 	uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
