@@ -1,12 +1,10 @@
 name: CI
 
-# Runs on every pull request and on pushes to main.
+# Runs on pushes and pull requests for every branch.
 # In Lab 8 you'll make this the gate: a red check blocks merging into main.
 on:
   push:
-    branches: [ main ]
   pull_request:
-    branches: [ main ]
 
 jobs:
   backend:
