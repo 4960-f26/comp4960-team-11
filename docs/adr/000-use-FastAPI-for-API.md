@@ -1,4 +1,4 @@
-# ADR-000: Stack choice for our MVP
+# ADR-000: API choice for our MVP
 
 <!-- COMP-4960 Fall 2026 · Lab 5 warm-up (10 min). Copy to docs/adr/000-stack-choice.md, fill every <...>, open a PR.
      Full template + worked example: ADR_Template.md. Quick self-check before you merge:
