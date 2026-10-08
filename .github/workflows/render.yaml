@@ -11,7 +11,7 @@ repo: https://github.com/4960-f26/comp4960-team-11
 branch: walking-skeleton
 plan: free
 envVars:
-key: api_key
+key: database_url
 sync: false
 region: virginia
 buildCommand: pip install uv==0.12.15 && uv sync --locked --no-dev
