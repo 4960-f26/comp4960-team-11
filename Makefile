@@ -1,4 +1,4 @@
-.PHONY: install lint lint-md format test check
+.PHONY: backend check db-down db-up format frontend frontend-build frontend-lint install lint lint-md test
 
 CYAN := $(shell tput setaf 6 2>/dev/null)
 GREEN := $(shell tput setaf 2 2>/dev/null)
@@ -6,8 +6,21 @@ RESET := $(shell tput sgr0 2>/dev/null)
 
 install:
 	uv sync
+	npm ci --prefix frontend
 	@echo "$(CYAN)To activate the virtual environment run:$(RESET)"
 	@echo "$(GREEN)source .venv/bin/activate$(RESET)"
+
+db-up:
+	docker compose up -d --wait db
+
+db-down:
+	docker compose down
+
+backend:
+	uv run uvicorn backend.main:app --host 0.0.0.0 --port 8000 --reload
+
+frontend:
+	npm run dev --prefix frontend
 
 lint:
 	uv run ruff check .
@@ -20,5 +33,11 @@ format:
 
 test:
 	uv run pytest -q
+
+frontend-lint:
+	npm run lint --prefix frontend
+
+frontend-build:
+	npm run build --prefix frontend
 
 check: lint test
