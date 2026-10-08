@@ -1,44 +1,20 @@
+version: "1"
+projects:
+name: Front end
+environments:
+name: Production
 services:
-  - type: web
-    name: comp4960-f26-team-11-api
-    runtime: docker
-    plan: free
-    region: ohio
-    dockerfilePath: ./backend/Dockerfile
-    dockerContext: .
-    healthCheckPath: /health
-    autoDeployTrigger: checksPass
-    envVars:
-      - key: PORT
-        value: "8000"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: comp4960-f26-team-11-db
-          property: connectionString
-      - key: FRONTEND_ORIGIN
-        fromService:
-          name: comp4960-f26-team-11-web
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-
-  - type: web
-    name: comp4960-f26-team-11-web
-    runtime: static
-    buildCommand: npm ci --prefix frontend && npm run build --prefix frontend
-    staticPublishPath: ./frontend/dist
-    autoDeployTrigger: checksPass
-    envVars:
-      - key: VITE_API_URL
-        fromService:
-          name: comp4960-f26-team-11-api
-          type: web
-          envVarKey: RENDER_EXTERNAL_URL
-
-databases:
-  - name: comp4960-f26-team-11-db
-    plan: free
-    region: ohio
-    postgresMajorVersion: "18"
-    databaseName: notes
-    user: notes
-    ipAllowList: []
+type: web
+name: comp4960-team-11
+runtime: python
+repo: https://github.com/4960-f26/comp4960-team-11
+branch: walking-skeleton
+plan: free
+envVars:
+key: api_key
+sync: false
+region: virginia
+buildCommand: pip install uv==0.12.15 && uv sync --locked --no-dev
+startCommand: uv run --no-sync uvicorn backend.main:app --host 0.0.0.0 --port$PORT
+autoDeployTrigger: commit
+rootDir: .github/workflows/
