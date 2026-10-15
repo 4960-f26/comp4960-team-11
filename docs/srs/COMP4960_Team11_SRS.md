@@ -128,7 +128,7 @@ A coordinator searches for the referral, assigns it, and updates its status. Aut
 
 Every Must story points to a specific part of `INTERVIEW_NOTES.md`. Duplicate rules, status names, and performance targets are team proposals that still need stakeholder review.
 
-## Module 1: Intake & Validationgc
+## Module 1: Intake & Validation
 
 | ID | User Story | Acceptance Criteria | Traces To | Priority | Sprint 1? |
 |---|---|---|---|---|---|
