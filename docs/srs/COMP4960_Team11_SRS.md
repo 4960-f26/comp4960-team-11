@@ -67,7 +67,7 @@ A coordinator searches for the referral, assigns it, and updates its status. Aut
 ## CUJ-1: Enter a Referral
 
 **Actor:** Front-desk staff member  
-**Trigger:** A new referral arrives.  
+**Trigger:** A new referral is received by the front desk.  
 **Goal:** Save a complete referral in the central list.  
 **Success:** The app shows a referral ID, a Received status, and a save confirmation.
 
@@ -87,18 +87,18 @@ A coordinator searches for the referral, assigns it, and updates its status. Aut
 ## CUJ-2: Find and Update a Referral
 
 **Actor:** Referral coordinator  
-**Trigger:** A referral needs follow-up.  
+**Trigger:** A referral needs updating.  
 **Goal:** Find it, update it, and confirm the change was saved.  
 **Success:** Reopening the referral shows the new status and a matching history entry.
 
 **Failure cases:**
 
 - No referral matches the search, so the app shows a clear no-results message.
-- The user lacks permission, so the change is rejected.
+- The user lacks correct permissions, so the change is rejected.
 
 | Step | User Action | System Response |
 |---:|---|---|
-| 1 | Search by referral ID or patient ID. | Show the matching referral. |
+| 1 | Search by referral ID or patient ID. | Show the matching referral(s). |
 | 2 | Choose a new status and save. | Validate and store the change. |
 | 3 | Reopen the referral and view history. | Show the saved status, actor, and time. |
 
@@ -107,7 +107,7 @@ A coordinator searches for the referral, assigns it, and updates its status. Aut
 ## CUJ-3: Review Monthly Progress
 
 **Actor:** Operations manager  
-**Trigger:** The monthly referral review begins.  
+**Trigger:** The monthly referral review process is started.  
 **Goal:** See useful totals without rebuilding the spreadsheet.  
 **Success:** The manager can view monthly counts by clinic and status within five minutes.
 
@@ -128,7 +128,7 @@ A coordinator searches for the referral, assigns it, and updates its status. Aut
 
 Every Must story points to a specific part of `INTERVIEW_NOTES.md`. Duplicate rules, status names, and performance targets are team proposals that still need stakeholder review.
 
-## Module 1: Intake & Validation
+## Module 1: Intake & Validationgc
 
 | ID | User Story | Acceptance Criteria | Traces To | Priority | Sprint 1? |
 |---|---|---|---|---|---|
