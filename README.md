@@ -4,6 +4,8 @@
 
 This is the starter template every team repository is created from. It gives you the governance files, a CI stub, and a home for your architecture decisions. This is **not** a prescribed application structure. Build your project (FastAPI, Streamlit, or your approved stack) on top of it.
 
+Link to our current project: https://comp4960-team-11-0g59.onrender.com/
+
 ## What's here
 
 - **`CONTRACT.md`** — your team working agreement. Fill it in together during Lab 1 and merge it via a reviewed pull request.
@@ -52,14 +54,6 @@ I am a software engineer intern @ mbta
 I like to watch football
 
 I enjoy fishing and playing around with linux
-
-## Omer's Section
-
-I aspire to be a software engineer 
-
-I like watching Soccer.
-
-In my free time either Im playing soccer or at the gym
 
 ## Jack section
 I am a senior at Wentworth Institute of Technology
