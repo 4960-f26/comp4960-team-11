@@ -7,4 +7,4 @@ checks your own logic and would FAIL if that logic were wrong — see Lab 8
 
 
 def test_smoke():
-    assert True
+    assert 2 + 2 == 4

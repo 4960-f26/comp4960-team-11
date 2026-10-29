@@ -1,22 +1,22 @@
 name: CI
 
-# Runs on every pull request and on pushes to main.
-# In Lab 8 you'll make this the gate: a red check blocks merging into main.
+# Run CI when any pull request is opened or updated with new commits. Keep the
+# main-branch push run so the repository's default branch is checked after merge.
 on:
   push:
     branches: [ main ]
   pull_request:
-    branches: [ main ]
+    types: [opened, synchronize, reopened]
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
 
