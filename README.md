@@ -2,10 +2,11 @@
 
 This walking skeleton proves that the team's chosen stack works end to end. A user can create a note in a React interface, send it to a FastAPI backend, persist it in PostgreSQL, and retrieve it later by title.
 
-```text
-React + TypeScript + Vite        FastAPI + Uvicorn          PostgreSQL
-http://localhost:5173    →      http://localhost:8000   →   localhost:5432
-```
+This is the starter template every team repository is created from. It gives you the governance files, a CI stub, and a home for your architecture decisions. This is **not** a prescribed application structure. Build your project (FastAPI, Streamlit, or your approved stack) on top of it.
+
+Link to our current project: https://comp4960-team-11-0g59.onrender.com/
+
+## What's here
 
 ## Prerequisites
 
@@ -61,19 +62,8 @@ The default local values are listed in `example.env`. Override them with environ
 | `POSTGRES_USER` | `notes` | Local Compose database user |
 | `POSTGRES_PASSWORD` | `notes` | Local Compose database password |
 
-Set `VITE_API_URL` in `frontend/.env.local` when the backend is not running at the default address. Never commit real credentials or patient information.
-
-## API contract
-
-| Method | Path | Purpose |
-|---|---|---|
-| `GET` | `/health` | Confirm that the API process is responding |
-| `POST` | `/api/notes` | Create a note from a JSON `title` and `content` |
-| `GET` | `/api/notes?title=...` | Find one note by exact, case-insensitive title |
-
-Titles must be unique regardless of capitalization. A duplicate returns `409`, and an unknown title returns `404`.
-
-## Verify the project
+## Jack section
+I am a senior at Wentworth Institute of Technology
 
 Run backend linting and tests:
 
