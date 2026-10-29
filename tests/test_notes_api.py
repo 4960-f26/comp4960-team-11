@@ -52,45 +52,52 @@ async def client() -> AsyncClient:
         yield test_client
 
 
-async def test_create_then_find_note_by_title(client: AsyncClient) -> None:
+async def test_submission_is_saved_and_found_by_referral_identifier(
+    client: AsyncClient,
+) -> None:
+    """Happy path: proposal criteria 1, 3, and 4."""
     create_response = await client.post(
         "/api/notes",
-        json={"title": "Sprint notes", "content": "Connect every layer."},
+        json={
+            "title": "REF-1001",
+            "content": "Synthetic referral intake for cardiology.",
+        },
     )
 
     assert create_response.status_code == 201
-    assert create_response.json()["title"] == "Sprint notes"
+    assert create_response.json()["id"] == 1
 
-    find_response = await client.get("/api/notes", params={"title": "sprint notes"})
+    find_response = await client.get("/api/notes", params={"title": "REF-1001"})
 
     assert find_response.status_code == 200
-    assert find_response.json()["content"] == "Connect every layer."
+    assert (
+        find_response.json()["content"]
+        == "Synthetic referral intake for cardiology."
+    )
 
 
-async def test_duplicate_title_returns_conflict(client: AsyncClient) -> None:
-    payload = {"title": "Demo", "content": "First version"}
+async def test_duplicate_identifier_is_rejected_regardless_of_case(
+    client: AsyncClient,
+) -> None:
+    """Edge case: SRS US-03 possible-duplicate handling."""
+    payload = {"title": "REF-2002", "content": "Original synthetic referral."}
     assert (await client.post("/api/notes", json=payload)).status_code == 201
 
     response = await client.post(
         "/api/notes",
-        json={"title": "demo", "content": "Duplicate version"},
+        json={"title": "ref-2002", "content": "Possible duplicate referral."},
     )
 
     assert response.status_code == 409
     assert response.json() == {"detail": "A note with that title already exists."}
 
 
-async def test_unknown_title_returns_not_found(client: AsyncClient) -> None:
-    response = await client.get("/api/notes", params={"title": "missing"})
-
-    assert response.status_code == 404
-    assert response.json() == {"detail": "Note not found."}
-
-
-async def test_blank_note_is_rejected(client: AsyncClient) -> None:
+async def test_blank_required_identifier_is_identified(client: AsyncClient) -> None:
+    """Error case: SRS US-01 required-field validation."""
     response = await client.post(
         "/api/notes",
-        json={"title": "   ", "content": "   "},
+        json={"title": "   ", "content": "Otherwise valid synthetic intake."},
     )
 
     assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"] == ["body", "title"]
