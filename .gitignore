@@ -18,3 +18,9 @@ Desktop.ini
 
 # environment variables
 .env
+
+# Frontend-generated files
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo

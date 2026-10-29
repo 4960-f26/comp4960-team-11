@@ -1,6 +1,6 @@
-# COMP-4960 Team Project — Starter Template
+# COMP-4960 Team 11 — Notes Walking Skeleton
 
-> COMP-4960 Software Engineering — Fall 2026 · Wentworth Institute of Technology · Dr. Memo Ergezer
+This walking skeleton proves that the team's chosen stack works end to end. A user can create a note in a React interface, send it to a FastAPI backend, persist it in PostgreSQL, and retrieve it later by title.
 
 This is the starter template every team repository is created from. It gives you the governance files, a CI stub, and a home for your architecture decisions. This is **not** a prescribed application structure. Build your project (FastAPI, Streamlit, or your approved stack) on top of it.
 
@@ -8,72 +8,90 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 
 ## What's here
 
-- **`CONTRACT.md`** — your team working agreement. Fill it in together during Lab 1 and merge it via a reviewed pull request.
-- **`AI_LOG.md`** — your Category 1 AI-use log. Add a row as you go, per the Co-Pilot policy in the syllabus.
-- **`docs/adr/ADR_Template.md`** — copy to `docs/adr/NNN-title.md` for each consequential decision (minimum 3). Your Design Document summarizes these; the files in the repo are the source of truth.
-- **`.github/workflows/ci.yml`** — a GitHub Actions CI stub (lint + tests) that runs on every pull request. It comes fully alive in Lab 8; it already runs the smoke test below.
-- **`tests/test_smoke.py`** — one trivial passing test so CI is green from day one. Replace and extend it with real tests.
-- **`pyproject.toml`** — project metadata and Python dependencies, managed with [uv](https://docs.astral.sh/uv/).
-- **`uv.lock`** — the exact resolved dependency versions used locally and in CI.
+## Prerequisites
 
-## Where your code goes
+- Python 3.12 or newer
+- [uv](https://docs.astral.sh/uv/)
+- Node.js 22 or newer with npm
+- Docker with Docker Compose
 
-Put application code in a top-level package (e.g. `src/` or `app/`) and tests in `tests/`. Keep `main` protected — no direct pushes; every change lands through a reviewed pull request. Use `feat:` / `fix:` / `refactor:` commit prefixes.
+## Run locally
 
-## Run it locally
+Install the frontend dependencies:
+
+```bash
+npm ci --prefix frontend
+```
+
+Build and start the FastAPI backend and PostgreSQL database:
+
+```bash
+make build-up
+```
+
+Start the frontend in a second terminal:
+
+```bash
+make frontend
+```
+
+Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+Stop the backend and database without deleting the PostgreSQL volume:
+
+```bash
+make down
+```
+
+For backend development without rebuilding its container after every change, install all dependencies and run PostgreSQL and FastAPI separately:
 
 ```bash
 make install
-make check
+make db-up
+make backend
 ```
 
-Install [uv](https://docs.astral.sh/uv/getting-started/installation/) first if it is not already available. Add dependencies with `uv add <package>` and development tools with `uv add --dev <package>`.
+The default local values are listed in `example.env`. Override them with environment variables when needed:
 
-Common commands:
-
-```bash
-make install  # Install dependencies
-make lint     # Run Ruff linting
-make lint-md  # Spell-check Markdown files
-make format   # Format Python files with Ruff
-make test     # Run the test suite
-make check    # Run linting and tests
-```
-
-## Note: `.gitignore` is intentionally NOT included
-
-You'll create and justify your `.gitignore` in **Lab 1, Part 5** (Path A: an AI assistant; Path B: the official GitHub Python template / gitignore.io). Don't add one before then. Until you do, avoid committing `__pycache__/`, `.venv/`, and `.pytest_cache/`.
-
-## Before your final handoff
-
-Work through the repository handoff checklist posted with the course materials: README current, runs cold from a fresh clone, no secrets in the repo, tests green in CI, ADRs up to date, and known limitations listed. A `LICENSE` is optional for coursework — add one if your team wants.
-
-## Josh section
-I am a software engineer intern @ mbta
-
-I like to watch football
-
-I enjoy fishing and playing around with linux
+| Variable | Default | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://notes:notes@localhost:5432/notes` | FastAPI's PostgreSQL connection string |
+| `FRONTEND_ORIGIN` | `http://localhost:5173` | Comma-separated browser origins allowed by CORS |
+| `VITE_API_URL` | `http://localhost:8000` | API base URL compiled into the frontend |
+| `POSTGRES_DB` | `notes` | Local Compose database name |
+| `POSTGRES_USER` | `notes` | Local Compose database user |
+| `POSTGRES_PASSWORD` | `notes` | Local Compose database password |
 
 ## Jack section
 I am a senior at Wentworth Institute of Technology
 
-I have a pet cockatiel
+Run backend linting and tests:
 
-I enjoy playing games with friends and exploring the city
+```bash
+make check
+```
 
-## Jon section
+Run frontend linting and a production build:
 
-I am a senior at Wentworth Institute of Technology
+```bash
+make frontend-lint
+make frontend-build
+```
 
-I have a pet dog
+Stop the local backend and database without deleting the named PostgreSQL volume:
 
-I like listening to music.
+```bash
+make down
+```
 
-## Gabriel section
+## Repository documentation
 
-I like listening to/making music 
+- `PROPOSAL_v0.md` — approved problem, users, and MVP boundary
+- `DISCOVERY.md` — discovery assumptions and evidence plan
+- `CONTRACT.md` — team working agreement
+- `AI_LOG.md` — Category 1 AI-use log
+- `docs/adr/` — architecture decision records
 
-I aspire to be a game designer
+## Current limitations
 
-I like photography and film
+This is a deliberately small walking skeleton, not the referral product. It has no authentication, authorization, note editing, or production handling of sensitive data. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local end-to-end check exercises the real PostgreSQL path.
