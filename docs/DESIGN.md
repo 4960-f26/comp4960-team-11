@@ -40,36 +40,34 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 
 **Responsibility:** Capture referral intake, validate required and enumerated values, derive intake-issue fields, check for possible duplicates, and save a confirmed referral with `Received` status.
 
-| Operation | Input | Output | Named errors |
-|---|---|---|---|
-| `validate_referral(form)` | `patient_id`, `clinic_id`, `source_channel`, `payer`, `plan`, `service_line`, `urgency`, `referring_provider_id`, `order_present`, `clinical_notes_complete`, `member_id_present`, `authorization_required`, `authorization_status`; optional `next_action` | `missing_information`, `initial_issue_category`, normalized form | `MissingField(field_names)`, `InvalidValue(field, value)` |
-| `check_possible_duplicate(patient_id, service_line)` | `patient_id`, `service_line` | optional `possible_match_referral_id` | `DatabaseUnavailable` |
-| `create_referral(form, actor_id, duplicate_confirmed)` | validated form, `actor_id`, `duplicate_confirmed` | `referral_id`, `workflow_status=Received`, `received_at`, `suspected_duplicate`, optional `possible_match_referral_id` | `MissingField`, `InvalidValue`, `PossibleDuplicate(referral_id)`, `Forbidden`, `DatabaseUnavailable` |
+| Operation | Input | Output | Named errors | SRS trace | Delivery |
+|---|---|---|---|---|---|
+| `validate_referral(form)` | `patient_id`, `clinic_id`, `source_channel`, `payer`, `plan`, `service_line`, `urgency`, `order_present`, `clinical_notes_complete`, `member_id_present`, `authorization_required`, `authorization_status`; optional `next_action` | `missing_information`, `initial_issue_category`, normalized form | `MissingField(field_names)`, `InvalidValue(field, value)` | US-01, US-02 | Sprint 1 |
+| `check_possible_duplicate(patient_id)` | `patient_id` | optional `possible_match_referral_id` | `DatabaseUnavailable` | US-03 | Sprint 1 |
+| `create_referral(form, actor_id, duplicate_confirmed)` | validated form, `actor_id`, `duplicate_confirmed` | `referral_id`, `workflow_status=Received`, `received_at`, `suspected_duplicate`, optional `possible_match_referral_id` | `MissingField`, `InvalidValue`, `PossibleDuplicate(referral_id)`, `Forbidden`, `DatabaseUnavailable` | US-01, US-02, US-03, US-13 | Sprint 1 |
 
 **Data owned:** Referral creation rules and derived intake-quality values. Persistent Referral rows are stored through the shared repository; the module does not own authentication data.
 
 ### 3.2 Search & Status
 
-**Responsibility:** Find referrals, filter the work list, assign a coordinator, and update workflow status while preserving the old value if any check fails.
+**Responsibility:** Find referrals, filter the work list, and update workflow status while preserving the old value if any check fails. Assignment is omitted because the SRS has no accepted assignment story.
 
-| Operation | Input | Output | Named errors |
-|---|---|---|---|
-| `get_referral(referral_id, actor_id)` | `referral_id`, `actor_id` | referral fields and current `workflow_status` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` |
-| `search_referrals(query, filters, actor_id)` | optional `referral_id`, `patient_id`, `clinic_id`, `workflow_status`, `urgency`, `assigned_coordinator_id`; `actor_id` | ordered list of matching referral summaries | `InvalidFilter`, `Forbidden`, `DatabaseUnavailable` |
-| `assign_referral(referral_id, coordinator_id, actor_id)` | `referral_id`, `coordinator_id`, `actor_id` | `referral_id`, `assigned_coordinator_id`, `updated_at` | `ReferralNotFound`, `UserNotFound`, `Forbidden`, `ConcurrentUpdate`, `DatabaseUnavailable` |
-| `update_status(referral_id, new_status, actor_id)` | `referral_id`, `new_status`, `actor_id` | `referral_id`, `old_status`, `new_status`, `updated_at` | `ReferralNotFound`, `InvalidStatusTransition`, `Forbidden`, `ConcurrentUpdate`, `DatabaseUnavailable` |
+| Operation | Input | Output | Named errors | SRS trace | Delivery |
+|---|---|---|---|---|---|
+| `get_referral(referral_id, actor_id)` | `referral_id`, `actor_id` | referral fields and current `workflow_status` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` | US-04, US-14 | Sprint 1 |
+| `search_referrals(query, filters, actor_id)` | optional `referral_id`, `patient_id`, `clinic_id`, `workflow_status`, `urgency`; `actor_id` | ordered list of matching referral summaries | `InvalidFilter`, `Forbidden`, `DatabaseUnavailable` | US-04, US-05, US-14 | Sprint 1 |
+| `update_status(referral_id, new_status, actor_id)` | `referral_id`, `new_status`, `actor_id` | `referral_id`, `old_status`, `new_status`, `updated_at` | `ReferralNotFound`, `InvalidStatusTransition`, `Forbidden`, `ConcurrentUpdate`, `DatabaseUnavailable` | US-06, US-13, US-14 | Sprint 1 |
 
 **Data owned:** Search/filter rules and allowed status transitions. `update_status` delegates the matching history write to Audit Trail within the same transaction.
 
 ### 3.3 Audit Trail
 
-**Responsibility:** Append an immutable event for every successful create, assignment, or status change and return authorized history in chronological order.
+**Responsibility:** Append an immutable event for every successful status change and return authorized history in chronological order.
 
-| Operation | Input | Output | Named errors |
-|---|---|---|---|
-| `record_created(referral_id, actor_id)` | `referral_id`, `actor_id` | `audit_entry_id`, `occurred_at` | `ReferralNotFound`, `TransactionFailed` |
-| `record_status_change(referral_id, actor_id, old_status, new_status)` | `referral_id`, `actor_id`, `old_status`, `new_status` | `audit_entry_id`, `occurred_at` | `ReferralNotFound`, `TransactionFailed` |
-| `list_history(referral_id, actor_id)` | `referral_id`, `actor_id` | entries containing `action`, `actor_user_id`, `old_status`, `new_status`, `changes`, `occurred_at` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` |
+| Operation | Input | Output | Named errors | SRS trace | Delivery |
+|---|---|---|---|---|---|
+| `record_status_change(referral_id, actor_id, old_status, new_status)` | `referral_id`, `actor_id`, `old_status`, `new_status` | `audit_entry_id`, `occurred_at` | `ReferralNotFound`, `TransactionFailed` | US-07 | Sprint 1 |
+| `list_history(referral_id, actor_id)` | `referral_id`, `actor_id` | entries containing `action`, `actor_user_id`, `old_status`, `new_status`, `changes`, `occurred_at` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` | US-08, US-09 | Sprint 1 |
 
 **Data owned:** Append-only `AuditEntry` rows. A failed referral mutation produces no audit row, and a failed audit write rolls back its referral mutation.
 
@@ -77,11 +75,11 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 
 **Responsibility:** Produce manager-facing monthly counts by clinic and workflow status and an attention list for open referrals. Reporting is scheduled after the Sprint 1 core workflow.
 
-| Operation | Input | Output | Named errors |
-|---|---|---|---|
-| `generate_monthly_report(month, clinic_id, actor_id)` | `month` (`YYYY-MM`), optional `clinic_id`, `actor_id` | `period_start`, `period_end`, complete totals by `clinic_id` and `workflow_status`, including zero-count clinics | `InvalidMonth`, `ClinicNotFound`, `Forbidden`, `ReportUnavailable` |
-| `list_attention_items(clinic_id, as_of_date, actor_id)` | optional `clinic_id`; `as_of_date`, `actor_id` | referrals containing `referral_id`, `workflow_status`, `urgency`, `days_open`, `next_action` | `ClinicNotFound`, `Forbidden`, `DatabaseUnavailable` |
-| `list_report_referrals(month, clinic_id, workflow_status, actor_id)` | `month`, `clinic_id`, `workflow_status`, `actor_id` | referral summaries included in the selected total | `InvalidFilter`, `Forbidden`, `ReportUnavailable` |
+| Operation | Input | Output | Named errors | SRS trace | Delivery |
+|---|---|---|---|---|---|
+| `generate_monthly_report(month, clinic_id, actor_id)` | `month` (`YYYY-MM`), optional `clinic_id`, `actor_id` | `period_start`, `period_end`, complete totals by `clinic_id` and `workflow_status`, including zero-count clinics | `InvalidMonth`, `ClinicNotFound`, `Forbidden`, `ReportUnavailable` | US-10, US-11 | Sprint 2 |
+| `list_attention_items(clinic_id, as_of_date, actor_id)` | optional `clinic_id`; `as_of_date`, `actor_id` | referrals containing `referral_id`, `workflow_status`, `urgency`, `days_open`, `next_action` | `ClinicNotFound`, `Forbidden`, `DatabaseUnavailable` | US-12 | Sprint 2 |
+| `list_report_referrals(month, clinic_id, workflow_status, actor_id)` | `month`, `clinic_id`, `workflow_status`, `actor_id` | referral summaries included in the selected total | `InvalidFilter`, `Forbidden`, `ReportUnavailable` | US-10, US-11; CUJ-3 step 3 | Sprint 2 |
 
 **Data owned:** Report query definitions only. The module computes totals from Referral and Clinic and stores no independent MVP report table.
 
@@ -89,11 +87,11 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 
 **Responsibility:** Authenticate staff and enforce role permissions at the server boundary before referral data or mutations reach another module.
 
-| Operation | Input | Output | Named errors |
-|---|---|---|---|
-| `sign_in(username, password)` | `username`, `password` | session/token containing `user_id`, `role`, `expires_at` | `InvalidCredentials`, `InactiveUser` |
-| `authorize(actor_id, permission)` | `actor_id`, operation-specific `permission` | `user_id`, `role`, allowed scope | `Unauthenticated`, `Forbidden`, `InactiveUser` |
-| `assign_role(target_user_id, role, actor_id)` | `target_user_id`, `role`, administrator `actor_id` | `target_user_id`, `role`, `updated_at` | `UserNotFound`, `InvalidRole`, `Forbidden`, `DatabaseUnavailable` |
+| Operation | Input | Output | Named errors | SRS trace | Delivery |
+|---|---|---|---|---|---|
+| `sign_in(username, password)` | `username`, `password` | session/token containing `user_id`, `role`, `expires_at` | `InvalidCredentials`, `InactiveUser` | US-13 | Sprint 1 |
+| `authorize(actor_id, permission)` | `actor_id`, operation-specific `permission` | `user_id`, `role`, allowed scope | `Unauthenticated`, `Forbidden`, `InactiveUser` | US-09, US-13, US-14 | Sprint 1 |
+| `assign_role(target_user_id, role, actor_id)` | `target_user_id`, `role`, administrator `actor_id` | `target_user_id`, `role`, `updated_at` | `UserNotFound`, `InvalidRole`, `Forbidden`, `DatabaseUnavailable` | US-15 | Sprint 2 |
 
 **Data owned:** User credentials, roles, active state, and session metadata. Passwords are stored only as hashes; secrets and connection strings come from environment variables.
 
@@ -106,9 +104,9 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 | Entity | Primary key and typed fields | Relationships and constraints |
 |---|---|---|
 | `User` | `user_id UUID` PK; `username varchar(100)` unique; `password_hash text`; `full_name varchar(150)`; `role role_enum`; `is_active boolean`; `created_at timestamptz` | One User creates zero-to-many Referrals, may be assigned zero-to-many Referrals, and acts in zero-to-many AuditEntries. |
-| `Patient` | `patient_id varchar(40)` PK; optional `display_name varchar(150)` and `contact_info text`; `synthetic_only boolean` | One Patient has zero-to-many Referrals; each Referral has exactly one Patient. The classroom database rejects or omits real PII/PHI. |
+| `Patient` | `patient_id varchar(40)` PK; `synthetic_only boolean` | One Patient has zero-to-many Referrals; each Referral has exactly one Patient. The classroom database does not add names or contact details that are absent from the workbook. |
 | `Clinic` | `clinic_id UUID` PK; `site_name varchar(80)` unique; `is_active boolean`; `created_at timestamptz` | One Clinic is responsible for zero-to-many Referrals; each Referral belongs to exactly one Clinic. Central, North, and South are seeded. |
-| `Referral` | `referral_id varchar(30)` PK; FKs `patient_id`, `clinic_id`, `created_by_user_id`, optional `assigned_coordinator_id`, optional self-FK `possible_match_referral_id`; typed intake and workflow fields shown in the diagram | Belongs to one Patient, Clinic, and creator; optionally one coordinator and one possible matching Referral. Has zero-to-many AuditEntries. Indexes: `patient_id`, `(patient_id, service_line, workflow_status)`, `(clinic_id, workflow_status)`, `received_at`. |
+| `Referral` | `referral_id varchar(30)` PK; FKs `patient_id`, `clinic_id`, `created_by_user_id`, optional `assigned_coordinator_id`, optional self-FK `possible_match_referral_id`; typed intake and workflow fields shown in the diagram | Belongs to one Patient, Clinic, and creator; optionally one coordinator and one possible matching Referral. Has zero-to-many AuditEntries. Indexes: `patient_id`, `(patient_id, workflow_status)`, `(clinic_id, workflow_status)`, `received_at`. |
 | `AuditEntry` | `audit_entry_id UUID` PK; FKs `referral_id`, `actor_user_id`; `action varchar(50)`; optional `old_status` and `new_status`; `changes jsonb`; `occurred_at timestamptz` | Each entry belongs to exactly one Referral and one actor. Application operations append entries and do not update or delete them. |
 
 Enumerations are constrained to reviewed values. Initial workbook values include urgency `Routine | Urgent`; authorization status `Not Checked | Not Required | Pending | Approved | Denied`; and workflow status `Received | Needs Information | Duplicate Review | Awaiting Authorization | Ready to Schedule | Scheduled | Closed Complete`. Changes to these lists require a migration and updates to filters, reports, and tests.
@@ -118,6 +116,16 @@ Enumerations are constrained to reviewed values. Initial workbook values include
 The source is the instructor-provided `COMP4960_CommunityCare_Synthetic_Referral_Intake_and_Report.xlsx`, specifically its **Data Dictionary**, **Referral Intake**, and **Monthly Report** tabs. All 680 sample referrals and every displayed person, identifier, payer, and event are fabricated; no real patient data will be imported.
 
 The Referral entity retains the dictionary's persisted intake fields: Referral ID, Received At, Site, Source Channel, Patient ID, Payer/Plan, Service Line, Urgency, Referral/Order Present, Clinical Notes Complete, Member ID Present, Authorization Required/Status, Missing Information, Suspected Duplicate, Initial Issue Category, Workflow Status, Assigned Coordinator, Last Follow-up Date, Next Action, Ready Date, and Possible Match Referral ID. `Any Intake Issue`, `Days Open`, and `Days to Ready` are calculated when requested rather than stored. `User`, `Clinic`, audit fields, UUID foreign keys, timestamps, password hashes, and role fields are additions needed for access control, integrity, and traceability. No source field is silently dropped.
+
+Five direct dictionary spot checks make the normalization explicit:
+
+| Workbook Data Dictionary field | Referral field | PostgreSQL type | Transformation |
+|---|---|---|---|
+| Referral ID | `referral_id` | `varchar(30)` | Preserved as the stable business identifier |
+| Received At | `received_at` | `timestamptz` | Parsed with timezone information |
+| Patient ID | `patient_id` | `varchar(40)` | Preserved as a synthetic identifier and Patient foreign key |
+| Service Line | `service_line` | `varchar(100)` | Trimmed; no value translation |
+| Urgency | `urgency` | `urgency_enum` | Constrained to `Routine` or `Urgent` |
 
 ## 5. Architecture Decision Records — Gabriel Diaz
 
@@ -159,13 +167,13 @@ The authoritative ADRs remain in `docs/adr/`; this section indexes their archite
 
 ![Sequence diagram for entering a referral, including missing-field and possible-duplicate error paths](diagrams/enter-referral-sequence.png)
 
-The sequence implements SRS CUJ-1 and US-01 through US-03. Missing fields return `MissingField` and save nothing. A possible duplicate returns `PossibleDuplicate(referral_id)` so staff may cancel or explicitly confirm; the system never makes the care decision. On success, the referral and creation audit event commit together and the UI shows the new ID and `Received` status.
+The sequence implements SRS CUJ-1, US-01 through US-03, and the US-13 permission check. Missing fields return `MissingField` and save nothing. A possible duplicate returns `PossibleDuplicate(referral_id)` so staff may cancel or explicitly confirm; the system never makes the care decision. On success, the referral commits and the UI shows the new ID and `Received` status. Creation auditing was removed from this path because US-07 requires audit entries for status changes, not referral creation.
 
 ### 6.2 Intake & Validation class view
 
 ![Class diagram for the Intake and Validation module](diagrams/intake-validation-class.png)
 
-`ReferralController` maps HTTP requests to `IntakeService`. The service delegates field rules to `ReferralValidator`, duplicate lookup to `DuplicateChecker`, persistence to `ReferralRepository`, and creation history to the `AuditTrailPort`. These boundaries permit unit tests without a live database and integration tests against PostgreSQL.
+This is the Sprint 1 target class view, not a picture of the current notes API. `ReferralRouter` maps HTTP requests to `IntakeService`. The service delegates field rules to `ReferralValidator`, duplicate lookup to `DuplicateChecker`, and persistence to `ReferralRepository`. These boundaries permit unit tests without a live database and integration tests against PostgreSQL. The methods correspond to the three Sprint 1 Intake & Validation operations in Section 3.1.
 
 ## 7. Risks and Mitigations — Gabriel Diaz
 
@@ -202,8 +210,12 @@ No pull request merges while a required check is red. If repository permissions 
 
 ## 9. AI-Use Disclosure Appendix — Joshua Nardone
 
-| Tool | Purpose | Verifier | Verification method / evidence |
-|---|---|---|---|
-| OpenAI Codex | ADR-000 through ADR-002: drafted and revised alternatives, tradeoffs, follow-ups, and linked sources | Joshua Nardone | Compared each decision with the proposal, SRS, repository configuration, walking skeleton, and linked provider/database documentation |
-| OpenAI Codex | Sections 1–9: reorganized feedback, drafted concrete module contracts and typed data model, extracted the existing architecture/ER/sequence images, created the missing class diagram, and revised risks/tests/disclosure | Joshua Nardone | Section-by-section comparison with the instructor workbook Data Dictionary, SRS requirements and CUJs, three accepted ADRs, CI workflow, and rendered diagrams |
-
+- Reviewed with assistance from OpenAI Codex for reorganizing and tightening Section 1; verified by Jack Meyer using a line-by-line comparison with SRS Sections 1 and 6 and an oral explanation of each design consequence.
+- Reviewed with assistance from OpenAI Codex for revising the Section 2 architecture layout and labels; verified by Joshua Nardone using a page-size readability check and a box-and-arrow comparison with the React, FastAPI, PostgreSQL, and module boundaries in the repository and SRS.
+- Reviewed/edited with assistance from OpenAI Codex for drafting and tracing the Section 3 interface contracts; verification pending by Jack Meyer using an operation-by-operation comparison with US-01 through US-15 and the agreed Sprint 1 backlog.
+- Created with assistance from OpenAI Codex for normalizing Section 4 field names, types, relationships, and the ER diagram; verification pending by Jonathan Hua-Phan using a field-by-field comparison with the workbook Data Dictionary and the Sprint 1 migration plan.
+- Reviewed with assistance from OpenAI Codex for revising the Section 5 ADR alternatives and tradeoffs; verification pending by Gabriel Diaz using a decision-by-decision comparison with ADR-000 through ADR-002, the proposal, and the deployed stack.
+- Reviewed with assistance from OpenAI Codex for revising the Section 6 sequence and class views; verification pending by Jonathan Hua-Phan using a message-by-message comparison with CUJ-1 and a class-and-method comparison with the Sprint 1 implementation plan.
+- Reviewed with assistance from OpenAI Codex for making the Section 7 mitigations and fallbacks concrete; verification pending by Gabriel Diaz using a risk-by-risk comparison with ADR-001, ADR-002, the proposal fallback, and the assigned trigger dates.
+- Reviewed/edited with assistance from OpenAI Codex for aligning Section 8 with the repository's CI workflow; verified by Joshua Nardone using a step-by-step comparison with `.github/workflows/ci.yml`, test commands, and the Sprint 1 acceptance criteria.
+- Reviewed/edited with assistance from OpenAI Codex; verified by Joshua Nardone using the course Category 2 attribution format and the repository's AI-use history.
