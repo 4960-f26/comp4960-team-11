@@ -5,58 +5,60 @@ from typing import Protocol
 import psycopg
 from psycopg.rows import dict_row
 
-from backend.models import Note, NoteCreate
+from backend.models import Referral, ReferralCreate
 
-DEFAULT_DATABASE_URL = "postgresql://notes:notes@localhost:5432/notes"
-
-
-class DuplicateNoteTitleError(Exception):
-    """Raised when a note already exists with the requested title."""
+DEFAULT_DATABASE_URL = (
+    "postgresql://communitycare:communitycare@localhost:5432/communitycare"
+)
 
 
-class NoteRepository(Protocol):
-    async def create(self, note: NoteCreate) -> Note: ...
-
-    async def find_by_title(self, title: str) -> Note | None: ...
+class ReferralRepository(Protocol):
+    async def create(self, referral: ReferralCreate) -> Referral: ...
 
 
-class PostgresNoteRepository:
+class PostgresReferralRepository:
     def __init__(self, connection: psycopg.AsyncConnection) -> None:
         self.connection = connection
 
-    async def create(self, note: NoteCreate) -> Note:
-        try:
-            cursor = await self.connection.execute(
-                """
-                INSERT INTO notes (title, content)
-                VALUES (%s, %s)
-                RETURNING id, title, content, created_at
-                """,
-                (note.title, note.content),
-            )
-            row = await cursor.fetchone()
-            await self.connection.commit()
-        except psycopg.errors.UniqueViolation as error:
-            await self.connection.rollback()
-            raise DuplicateNoteTitleError from error
-
-        if row is None:
-            raise RuntimeError("PostgreSQL did not return the created note")
-
-        return Note.model_validate(row)
-
-    async def find_by_title(self, title: str) -> Note | None:
+    async def create(self, referral: ReferralCreate) -> Referral:
         cursor = await self.connection.execute(
             """
-            SELECT id, title, content, created_at
-            FROM notes
-            WHERE LOWER(title) = LOWER(%s)
+            INSERT INTO referrals (
+                patient_id,
+                referring_provider,
+                requested_specialist,
+                reason,
+                urgency,
+                supporting_details
+            )
+            VALUES (%s, %s, %s, %s, %s, %s)
+            RETURNING
+                'REF-' || LPAD(id::text, 6, '0') AS referral_id,
+                patient_id,
+                referring_provider,
+                requested_specialist,
+                reason,
+                urgency,
+                supporting_details,
+                workflow_status,
+                received_at
             """,
-            (title,),
+            (
+                referral.patient_id,
+                referral.referring_provider,
+                referral.requested_specialist,
+                referral.reason,
+                referral.urgency,
+                referral.supporting_details,
+            ),
         )
         row = await cursor.fetchone()
+        await self.connection.commit()
 
-        return Note.model_validate(row) if row is not None else None
+        if row is None:
+            raise RuntimeError("PostgreSQL did not return the created referral")
+
+        return Referral.model_validate(row)
 
 
 def get_database_url() -> str:
@@ -67,24 +69,39 @@ async def initialize_database() -> None:
     async with await psycopg.AsyncConnection.connect(get_database_url()) as connection:
         await connection.execute(
             """
-            CREATE TABLE IF NOT EXISTS notes (
+            CREATE TABLE IF NOT EXISTS referrals (
                 id BIGSERIAL PRIMARY KEY,
-                title VARCHAR(200) NOT NULL,
-                content TEXT NOT NULL,
-                created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                patient_id VARCHAR(40) NOT NULL,
+                referring_provider VARCHAR(150) NOT NULL,
+                requested_specialist VARCHAR(150) NOT NULL,
+                reason VARCHAR(2000) NOT NULL,
+                urgency VARCHAR(20) NOT NULL
+                    CHECK (urgency IN ('Routine', 'Urgent')),
+                supporting_details VARCHAR(5000),
+                workflow_status VARCHAR(40) NOT NULL DEFAULT 'Received'
+                    CHECK (workflow_status IN (
+                        'Received',
+                        'Needs Information',
+                        'Ready for Review',
+                        'Assigned',
+                        'Scheduled',
+                        'Completed',
+                        'Cancelled'
+                    )),
+                received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
             """
         )
         await connection.execute(
             """
-            CREATE UNIQUE INDEX IF NOT EXISTS notes_title_lower_unique
-            ON notes (LOWER(title))
+            CREATE INDEX IF NOT EXISTS referrals_patient_id_index
+            ON referrals (patient_id)
             """
         )
 
 
-async def get_note_repository() -> AsyncIterator[NoteRepository]:
+async def get_referral_repository() -> AsyncIterator[ReferralRepository]:
     async with await psycopg.AsyncConnection.connect(
         get_database_url(), row_factory=dict_row
     ) as connection:
-        yield PostgresNoteRepository(connection)
+        yield PostgresReferralRepository(connection)

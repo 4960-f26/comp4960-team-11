@@ -1,1 +1,1 @@
-"""FastAPI backend for the notes walking skeleton."""
+"""FastAPI backend for the CommunityCare Referral Tracker."""

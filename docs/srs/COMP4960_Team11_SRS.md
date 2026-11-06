@@ -10,7 +10,7 @@
 **Version:** 1.0, October 14, 2026  
 **Team members:** Joshua Nardone, Jack Meyer, Jonathan Hua-Phan, Gabriel Diaz
 
-This SRS is based on the team's contract, proposal, discovery record, interview notes, architecture decisions, and walking skeleton. The walking skeleton proves that React, FastAPI, and PostgreSQL work together. Referral features have not been built yet.
+This SRS is based on the team's contract, proposal, discovery record, interview notes, architecture decisions, and walking skeleton. The first CUJ-1 slice now proves that React, FastAPI, and PostgreSQL can validate, save, and confirm a referral. Duplicate review, search, status updates, access control, history, and reporting remain to be built.
 
 <!-- PAGE BREAK -->
 
@@ -252,4 +252,3 @@ Only synthetic or explicitly approved data may be used. No real PII, PHI, or par
 | SRS and Word document | OpenAI Codex | Organize repo evidence, draft the SRS, and create the Word file. | Joshua Nardone, pending review | Compare the SRS with the interview notes, proposal, discovery record, contract, ADRs, walking skeleton, rubric, and rendered document. |
 
 > Created with assistance from OpenAI Codex for drafting the SRS verified by Joshua Nardone using a section-by-section comparison with the repository sources, SRS rubric, and rendered document.
-

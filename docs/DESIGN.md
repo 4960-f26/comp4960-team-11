@@ -173,7 +173,7 @@ The sequence implements SRS CUJ-1, US-01 through US-03, and the US-13 permission
 
 ![Class diagram for the Intake and Validation module](diagrams/intake-validation-class.png)
 
-This is the Sprint 1 target class view, not a picture of the current notes API. `ReferralRouter` maps HTTP requests to `IntakeService`. The service delegates field rules to `ReferralValidator`, duplicate lookup to `DuplicateChecker`, and persistence to `ReferralRepository`. These boundaries permit unit tests without a live database and integration tests against PostgreSQL. The methods correspond to the three Sprint 1 Intake & Validation operations in Section 3.1.
+This remains the Sprint 1 target class view. The implemented first slice now has a `Referral` model, referral route, validation, and `ReferralRepository`; extracting `IntakeService`, `ReferralValidator`, and `DuplicateChecker` is still planned with the duplicate-review slice. These boundaries permit unit tests without a live database and integration tests against PostgreSQL. The methods correspond to the three Sprint 1 Intake & Validation operations in Section 3.1.
 
 ## 7. Risks and Mitigations — Gabriel Diaz
 

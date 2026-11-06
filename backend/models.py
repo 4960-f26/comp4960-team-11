@@ -1,30 +1,47 @@
 from datetime import datetime
+from enum import StrEnum
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
-class NoteCreate(BaseModel):
-    title: str = Field(min_length=1, max_length=200)
-    content: str = Field(min_length=1, max_length=10_000)
+class Urgency(StrEnum):
+    ROUTINE = "Routine"
+    URGENT = "Urgent"
 
-    @field_validator("title")
+
+class ReferralCreate(BaseModel):
+    patient_id: str = Field(min_length=1, max_length=40)
+    referring_provider: str = Field(min_length=1, max_length=150)
+    requested_specialist: str = Field(min_length=1, max_length=150)
+    reason: str = Field(min_length=1, max_length=2_000)
+    urgency: Urgency
+    supporting_details: str | None = Field(default=None, max_length=5_000)
+
+    @field_validator(
+        "patient_id",
+        "referring_provider",
+        "requested_specialist",
+        "reason",
+    )
     @classmethod
-    def title_must_not_be_blank(cls, title: str) -> str:
-        normalized_title = title.strip()
-        if not normalized_title:
-            raise ValueError("Title must not be blank.")
-        return normalized_title
+    def required_text_must_not_be_blank(cls, value: str) -> str:
+        normalized_value = value.strip()
+        if not normalized_value:
+            raise ValueError("This field must not be blank.")
+        return normalized_value
 
-    @field_validator("content")
+    @field_validator("supporting_details")
     @classmethod
-    def content_must_not_be_blank(cls, content: str) -> str:
-        if not content.strip():
-            raise ValueError("Content must not be blank.")
-        return content
+    def normalize_optional_text(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        normalized_value = value.strip()
+        return normalized_value or None
 
 
-class Note(NoteCreate):
+class Referral(ReferralCreate):
     model_config = ConfigDict(from_attributes=True)
 
-    id: int
-    created_at: datetime
+    referral_id: str
+    workflow_status: str
+    received_at: datetime
