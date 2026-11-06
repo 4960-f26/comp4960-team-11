@@ -41,7 +41,7 @@
 ## Git & Review Norms
 
 - Additional norms: 
-    - No direct pushes to main
+    - No direct pushes into main unless otherwise specified
     - All PRs should be reviewed and approved by at least one teammate, unless otherwise specified.
     - Commit logs should be a description of the changes made.
     - All comments should be addressed before merging.
