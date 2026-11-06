@@ -90,6 +90,8 @@ make down
 - `DISCOVERY.md` — discovery assumptions and evidence plan
 - `CONTRACT.md` — team working agreement
 - `AI_LOG.md` — Category 1 AI-use log
+- [`docs/DESIGN.md`](docs/DESIGN.md) — current software design, interfaces, risks, tests, and diagrams
+- [`docs/srs/COMP4960_Team11_SRS.md`](docs/srs/COMP4960_Team11_SRS.md) — software requirements specification
 - `docs/adr/` — architecture decision records
 
 ## Current limitations
