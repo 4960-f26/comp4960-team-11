@@ -1,12 +1,18 @@
-# COMP-4960 Team 11 — Notes Walking Skeleton
+# CommunityCare Referral Tracker
 
-This walking skeleton proves that the team's chosen stack works end to end. A user can create a note in a React interface, send it to a FastAPI backend, persist it in PostgreSQL, and retrieve it later by title.
-
-This is the starter template every team repository is created from. It gives you the governance files, a CI stub, and a home for your architecture decisions. This is **not** a prescribed application structure. Build your project (FastAPI, Streamlit, or your approved stack) on top of it.
+CommunityCare Referral Tracker is a React, FastAPI, and PostgreSQL application for entering and tracking synthetic patient referrals. The currently implemented CUJ-1 slice lets staff submit the core referral intake fields, validates required values, assigns a stable referral ID and `Received` status, and displays a save confirmation.
 
 Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 
-## What's here
+## Implemented journey slice
+
+- Enter patient ID, referring provider, requested specialist, reason, and urgency.
+- Optionally record supporting intake details.
+- Reject missing, blank, or invalid required values without creating a referral.
+- Persist the referral in PostgreSQL with a generated `REF-######` ID.
+- Confirm the saved referral ID, status, patient ID, and received time in the UI.
+
+Only synthetic data may be entered in the class application.
 
 ## Prerequisites
 
@@ -55,12 +61,12 @@ The default local values are listed in `example.env`. Override them with environ
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://notes:notes@localhost:5432/notes` | FastAPI's PostgreSQL connection string |
+| `DATABASE_URL` | `postgresql://communitycare:communitycare@localhost:5432/communitycare` | FastAPI's PostgreSQL connection string |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Comma-separated browser origins allowed by CORS |
 | `VITE_API_URL` | `http://localhost:8000` | API base URL compiled into the frontend |
-| `POSTGRES_DB` | `notes` | Local Compose database name |
-| `POSTGRES_USER` | `notes` | Local Compose database user |
-| `POSTGRES_PASSWORD` | `notes` | Local Compose database password |
+| `POSTGRES_DB` | `communitycare` | Local Compose database name |
+| `POSTGRES_USER` | `communitycare` | Local Compose database user |
+| `POSTGRES_PASSWORD` | `communitycare` | Local Compose database password |
 
 ## Jack section
 I am a senior at Wentworth Institute of Technology
@@ -96,4 +102,4 @@ make down
 
 ## Current limitations
 
-This is a deliberately small walking skeleton, not the referral product. It has no authentication, authorization, note editing, or production handling of sensitive data. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local end-to-end check exercises the real PostgreSQL path.
+This is the first referral intake slice, not the complete MVP. Duplicate review, authentication and authorization, referral search, status updates, history, and reporting are not implemented yet. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local Compose stack exercises the real PostgreSQL path. Never use real PII or PHI in this class environment.

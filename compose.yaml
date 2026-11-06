@@ -7,7 +7,7 @@ services:
       db:
         condition: service_healthy
     environment:
-      DATABASE_URL: postgresql://${POSTGRES_USER:-notes}:${POSTGRES_PASSWORD:-notes}@db:5432/${POSTGRES_DB:-notes}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-communitycare}:${POSTGRES_PASSWORD:-communitycare}@db:5432/${POSTGRES_DB:-communitycare}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
     healthcheck:
       test:
@@ -24,9 +24,9 @@ services:
   db:
     image: postgres:18-alpine
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-notes}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-notes}
-      POSTGRES_USER: ${POSTGRES_USER:-notes}
+      POSTGRES_DB: ${POSTGRES_DB:-communitycare}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-communitycare}
+      POSTGRES_USER: ${POSTGRES_USER:-communitycare}
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 2s
@@ -35,7 +35,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - notes_postgres_data:/var/lib/postgresql
+      - referral_postgres_data:/var/lib/postgresql
 
 volumes:
-  notes_postgres_data:
+  referral_postgres_data:
