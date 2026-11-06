@@ -45,6 +45,7 @@
     - All PRs should be reviewed and approved by at least one teammate, unless otherwise specified.
     - Commit logs should be a description of the changes made.
     - All comments should be addressed before merging.
+    - No two users should work on the same branch at the same time unless otherwise converted. The goal of this is to prevent merge conflicts.
 
 ## AI-Use Agreement
 
