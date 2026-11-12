@@ -6,6 +6,7 @@ type Urgency = 'Routine' | 'Urgent'
 type Referral = {
   referral_id: string
   patient_id: string
+  patient_name: string
   referring_provider: string
   requested_specialist: string
   reason: string
@@ -13,10 +14,13 @@ type Referral = {
   supporting_details: string | null
   workflow_status: string
   received_at: string
+  notification_status: 'sent' | 'fallback'
+  notification_message: string
 }
 
 type ReferralForm = {
   patientId: string
+  patientName: string
   referringProvider: string
   requestedSpecialist: string
   reason: string
@@ -30,6 +34,7 @@ type ApiError = {
 
 const EMPTY_FORM: ReferralForm = {
   patientId: '',
+  patientName: '',
   referringProvider: '',
   requestedSpecialist: '',
   reason: '',
@@ -39,6 +44,7 @@ const EMPTY_FORM: ReferralForm = {
 
 const FIELD_LABELS: Record<string, string> = {
   patient_id: 'Patient ID',
+  patient_name: 'Patient name',
   referring_provider: 'Referring provider',
   requested_specialist: 'Requested specialist',
   reason: 'Reason for referral',
@@ -98,6 +104,7 @@ export default function App() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           patient_id: form.patientId,
+          patient_name: form.patientName,
           referring_provider: form.referringProvider,
           requested_specialist: form.requestedSpecialist,
           reason: form.reason,
@@ -173,6 +180,24 @@ export default function App() {
               </div>
 
               <div className="field-grid">
+                <div className="field">
+                  <label htmlFor="patient-name">
+                    Synthetic patient name <span aria-hidden="true">*</span>
+                  </label>
+                  <input
+                    id="patient-name"
+                    name="patientName"
+                    maxLength={150}
+                    onChange={(event) =>
+                      updateField('patientName', event.target.value)
+                    }
+                    placeholder="e.g. Avery Morgan"
+                    required
+                    value={form.patientName}
+                  />
+                  <small>Do not enter a real patient name.</small>
+                </div>
+
                 <div className="field">
                   <label htmlFor="patient-id">
                     Patient ID <span aria-hidden="true">*</span>
@@ -319,6 +344,21 @@ export default function App() {
                 <p className="confirmation-copy">
                   The referral is saved and ready for coordinator review.
                 </p>
+                <div
+                  className={`notification-outcome notification-${savedReferral.notification_status}`}
+                  role={
+                    savedReferral.notification_status === 'fallback'
+                      ? 'alert'
+                      : 'status'
+                  }
+                >
+                  <strong>
+                    {savedReferral.notification_status === 'sent'
+                      ? 'Discord notified'
+                      : 'Notification fallback'}
+                  </strong>
+                  <span>{savedReferral.notification_message}</span>
+                </div>
                 <dl>
                   <div>
                     <dt>Referral ID</dt>
@@ -330,6 +370,10 @@ export default function App() {
                       <span className="status-dot" aria-hidden="true" />
                       {savedReferral.workflow_status}
                     </dd>
+                  </div>
+                  <div>
+                    <dt>Patient name</dt>
+                    <dd>{savedReferral.patient_name}</dd>
                   </div>
                   <div>
                     <dt>Patient ID</dt>

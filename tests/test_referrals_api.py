@@ -52,6 +52,7 @@ async def test_create_referral_returns_id_and_received_status(
         "/api/referrals",
         json={
             "patient_id": "SYN-1042",
+            "patient_name": "Avery Morgan",
             "referring_provider": "Dr. Morgan Lee",
             "requested_specialist": "Cardiology",
             "reason": "Persistent palpitations",
@@ -64,12 +65,14 @@ async def test_create_referral_returns_id_and_received_status(
     assert response.json()["referral_id"] == "REF-000001"
     assert response.json()["workflow_status"] == "Received"
     assert response.json()["patient_id"] == "SYN-1042"
+    assert response.json()["patient_name"] == "Avery Morgan"
 
 
 @pytest.mark.parametrize(
     "missing_field",
     [
         "patient_id",
+        "patient_name",
         "referring_provider",
         "requested_specialist",
         "reason",
@@ -81,6 +84,7 @@ async def test_required_referral_field_is_identified(
 ) -> None:
     payload = {
         "patient_id": "SYN-1042",
+        "patient_name": "Avery Morgan",
         "referring_provider": "Dr. Morgan Lee",
         "requested_specialist": "Cardiology",
         "reason": "Persistent palpitations",
@@ -101,6 +105,7 @@ async def test_blank_required_referral_field_is_rejected(
         "/api/referrals",
         json={
             "patient_id": "   ",
+            "patient_name": "Avery Morgan",
             "referring_provider": "Dr. Morgan Lee",
             "requested_specialist": "Cardiology",
             "reason": "Persistent palpitations",
@@ -117,6 +122,7 @@ async def test_invalid_urgency_is_rejected(client: AsyncClient) -> None:
         "/api/referrals",
         json={
             "patient_id": "SYN-1042",
+            "patient_name": "Avery Morgan",
             "referring_provider": "Dr. Morgan Lee",
             "requested_specialist": "Cardiology",
             "reason": "Persistent palpitations",
