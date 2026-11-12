@@ -54,7 +54,7 @@ def referral() -> Referral:
     )
 
 
-async def test_discord_adapter_sends_only_patient_name_and_request_status(
+async def test_discord_adapter_sends_patient_status_and_timestamp_embed(
     referral: Referral,
 ) -> None:
     discord_post = AsyncMock(
@@ -76,9 +76,22 @@ async def test_discord_adapter_sends_only_patient_name_and_request_status(
     assert headers == {"Authorization": "Bot test-bot-token"}
     assert timeout_seconds == 3.0
     assert payload["allowed_mentions"] == {"parse": []}
-    assert payload["content"] == "Patient: Avery Morgan\nRequest status: Received"
-    assert "REF-000001" not in payload["content"]
-    assert "Persistent palpitations" not in payload["content"]
+    assert "content" not in payload
+    assert payload["embeds"] == [
+        {
+            "title": "New referral received",
+            "description": "A referral is ready for coordinator review.",
+            "color": 0x216E57,
+            "fields": [
+                {"name": "Patient", "value": "Avery Morgan", "inline": True},
+                {"name": "Request status", "value": "Received", "inline": True},
+            ],
+            "footer": {"text": "CommunityCare Referral Tracker"},
+            "timestamp": "2026-11-12T22:30:00+00:00",
+        }
+    ]
+    assert "REF-000001" not in str(payload)
+    assert "Persistent palpitations" not in str(payload)
     assert result.status is NotificationStatus.SENT
     assert result.message == "Discord notification sent."
 
@@ -101,6 +114,28 @@ async def test_discord_adapter_retries_malformed_response_then_falls_back(
     assert malformed_post.await_count == 2
     assert result.status is NotificationStatus.FALLBACK
     assert "referral is saved" in result.message
+
+
+async def test_discord_rejected_message_submission_falls_back(
+    referral: Referral,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    rejected_post = AsyncMock(
+        return_value=DiscordHttpResponse(
+            status_code=400,
+            body={"message": "Invalid Form Body"},
+        )
+    )
+    notifier = DiscordReferralNotifier(
+        BOT_TOKEN, CHANNEL_ID, post_json=rejected_post
+    )
+
+    result = await notifier.notify(referral)
+
+    assert rejected_post.await_count == 2
+    assert result.status is NotificationStatus.FALLBACK
+    assert "notify coordinators manually" in result.message
+    assert "reason=http_400, attempts=2" in caplog.text
 
 
 async def test_discord_api_outage_keeps_referral_submission_working(

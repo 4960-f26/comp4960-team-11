@@ -74,9 +74,10 @@ The default local values are listed in `example.env`. Override them with environ
 Create a Discord application and bot, give the bot `View Channel` and `Send
 Messages` access to the intended channel, copy `example.env` to a local `.env`,
 and set `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`. Never commit the bot token.
-Discord receives only the synthetic patient name and current request status. The
-adapter does not send the patient ID, referral ID, provider, reason, urgency,
-supporting details, or timestamps, and it disables Discord mentions.
+Discord receives a styled embed containing only the synthetic patient name,
+current request status, and submission timestamp. The adapter does not send the
+patient ID, referral ID, provider, reason, urgency, or supporting details, and it
+disables Discord mentions.
 
 When Discord returns an error, the adapter retries once, leaves the referral
 saved, shows staff the manual-notification fallback, and writes a privacy-safe

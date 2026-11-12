@@ -12,6 +12,7 @@ from backend.models import NotificationStatus, Referral
 logger = logging.getLogger(__name__)
 
 DISCORD_API_BASE_URL = "https://discord.com/api/v10"
+COMMUNITYCARE_GREEN = 0x216E57
 
 
 class DiscordNotificationError(Exception):
@@ -62,7 +63,7 @@ class DiscordReferralNotifier:
             return self._fallback_result()
 
         payload: dict[str, object] = {
-            "content": _format_message(referral),
+            "embeds": [_format_embed(referral)],
             "allowed_mentions": {"parse": []},
         }
 
@@ -103,11 +104,26 @@ class DiscordReferralNotifier:
         )
 
 
-def _format_message(referral: Referral) -> str:
-    return (
-        f"Patient: {referral.patient_name}\n"
-        f"Request status: {referral.workflow_status}"
-    )
+def _format_embed(referral: Referral) -> dict[str, object]:
+    return {
+        "title": "New referral received",
+        "description": "A referral is ready for coordinator review.",
+        "color": COMMUNITYCARE_GREEN,
+        "fields": [
+            {
+                "name": "Patient",
+                "value": referral.patient_name,
+                "inline": True,
+            },
+            {
+                "name": "Request status",
+                "value": referral.workflow_status,
+                "inline": True,
+            },
+        ],
+        "footer": {"text": "CommunityCare Referral Tracker"},
+        "timestamp": referral.received_at.isoformat(),
+    }
 
 
 def _message_url(channel_id: str) -> str:
