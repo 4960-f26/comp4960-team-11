@@ -11,7 +11,8 @@ from backend.database import (
     get_referral_repository,
     initialize_database,
 )
-from backend.models import Referral, ReferralCreate
+from backend.models import ReferralCreate, ReferralSubmission
+from backend.notifications import DiscordReferralNotifier
 
 
 def frontend_origins() -> list[str]:
@@ -19,6 +20,12 @@ def frontend_origins() -> list[str]:
     return [
         origin.strip() for origin in configured_origins.split(",") if origin.strip()
     ]
+
+
+async def get_referral_notifier() -> DiscordReferralNotifier:
+    return DiscordReferralNotifier(
+        os.getenv("DISCORD_BOT_TOKEN"), os.getenv("DISCORD_CHANNEL_ID")
+    )
 
 
 def create_app(*, initialize_schema: bool = True) -> FastAPI:
@@ -47,7 +54,7 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
 
     @application.post(
         "/api/referrals",
-        response_model=Referral,
+        response_model=ReferralSubmission,
         status_code=status.HTTP_201_CREATED,
     )
     async def create_referral(
@@ -55,8 +62,17 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
         repository: Annotated[
             ReferralRepository, Depends(get_referral_repository)
         ],
-    ) -> Referral:
-        return await repository.create(referral)
+        notifier: Annotated[
+            DiscordReferralNotifier, Depends(get_referral_notifier)
+        ],
+    ) -> ReferralSubmission:
+        saved_referral = await repository.create(referral)
+        notification = await notifier.notify(saved_referral)
+        return ReferralSubmission(
+            **saved_referral.model_dump(),
+            notification_status=notification.status,
+            notification_message=notification.message,
+        )
 
     return application
 

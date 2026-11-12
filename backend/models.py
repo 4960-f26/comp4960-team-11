@@ -9,8 +9,14 @@ class Urgency(StrEnum):
     URGENT = "Urgent"
 
 
+class NotificationStatus(StrEnum):
+    SENT = "sent"
+    FALLBACK = "fallback"
+
+
 class ReferralCreate(BaseModel):
     patient_id: str = Field(min_length=1, max_length=40)
+    patient_name: str = Field(min_length=1, max_length=150)
     referring_provider: str = Field(min_length=1, max_length=150)
     requested_specialist: str = Field(min_length=1, max_length=150)
     reason: str = Field(min_length=1, max_length=2_000)
@@ -19,6 +25,7 @@ class ReferralCreate(BaseModel):
 
     @field_validator(
         "patient_id",
+        "patient_name",
         "referring_provider",
         "requested_specialist",
         "reason",
@@ -45,3 +52,8 @@ class Referral(ReferralCreate):
     referral_id: str
     workflow_status: str
     received_at: datetime
+
+
+class ReferralSubmission(Referral):
+    notification_status: NotificationStatus
+    notification_message: str

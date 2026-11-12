@@ -25,16 +25,18 @@ class PostgresReferralRepository:
             """
             INSERT INTO referrals (
                 patient_id,
+                patient_name,
                 referring_provider,
                 requested_specialist,
                 reason,
                 urgency,
                 supporting_details
             )
-            VALUES (%s, %s, %s, %s, %s, %s)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
             RETURNING
                 'REF-' || LPAD(id::text, 6, '0') AS referral_id,
                 patient_id,
+                patient_name,
                 referring_provider,
                 requested_specialist,
                 reason,
@@ -45,6 +47,7 @@ class PostgresReferralRepository:
             """,
             (
                 referral.patient_id,
+                referral.patient_name,
                 referral.referring_provider,
                 referral.requested_specialist,
                 referral.reason,
@@ -72,6 +75,7 @@ async def initialize_database() -> None:
             CREATE TABLE IF NOT EXISTS referrals (
                 id BIGSERIAL PRIMARY KEY,
                 patient_id VARCHAR(40) NOT NULL,
+                patient_name VARCHAR(150) NOT NULL,
                 referring_provider VARCHAR(150) NOT NULL,
                 requested_specialist VARCHAR(150) NOT NULL,
                 reason VARCHAR(2000) NOT NULL,
@@ -90,6 +94,25 @@ async def initialize_database() -> None:
                     )),
                 received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
             )
+            """
+        )
+        await connection.execute(
+            """
+            ALTER TABLE referrals
+            ADD COLUMN IF NOT EXISTS patient_name VARCHAR(150)
+            """
+        )
+        await connection.execute(
+            """
+            UPDATE referrals
+            SET patient_name = patient_id
+            WHERE patient_name IS NULL
+            """
+        )
+        await connection.execute(
+            """
+            ALTER TABLE referrals
+            ALTER COLUMN patient_name SET NOT NULL
             """
         )
         await connection.execute(
