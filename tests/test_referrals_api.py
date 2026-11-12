@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from copy import deepcopy
 
 import pytest
 from httpx2 import ASGITransport, AsyncClient
@@ -10,19 +10,49 @@ from backend.models import Referral, ReferralCreate
 pytestmark = pytest.mark.anyio
 
 
+def referral_payload(referral_id: str = "CC-2026-0001") -> dict[str, object]:
+    return {
+        "referral_id": referral_id,
+        "received_at": "2026-08-04T12:00:00Z",
+        "site": "Central",
+        "source_channel": "Fax",
+        "patient_id": "SYN-P0001",
+        "payer": "Northstar Health",
+        "plan": "Select HMO",
+        "service_line": "Gastroenterology",
+        "urgency": "Urgent",
+        "referring_provider_id": "SYN-RP-001",
+        "referral_order_present_at_intake": True,
+        "clinical_notes_complete_at_intake": True,
+        "member_id_present_at_intake": True,
+        "authorization_required": True,
+        "authorization_status": "Pending",
+        "missing_information_at_intake": False,
+        "suspected_duplicate_at_intake": False,
+        "any_intake_issue_at_intake": False,
+        "initial_issue_category": "No issue",
+        "workflow_status": "Awaiting Authorization",
+        "assigned_coordinator": "Coordinator B",
+        "last_follow_up_date": "2026-08-04",
+        "days_open": 29,
+        "next_action": "Check payer portal",
+        "ready_date": None,
+        "days_to_ready": None,
+        "possible_match_referral_id": None,
+    }
+
+
 class InMemoryReferralRepository:
     def __init__(self) -> None:
         self.referrals: list[Referral] = []
 
     async def create(self, referral: ReferralCreate) -> Referral:
-        saved_referral = Referral(
-            **referral.model_dump(),
-            referral_id=f"REF-{len(self.referrals) + 1:06d}",
-            workflow_status="Received",
-            received_at=datetime.now(UTC),
-        )
+        saved_referral = Referral.model_validate(referral)
         self.referrals.append(saved_referral)
         return saved_referral
+
+    async def list_all(self) -> list[Referral]:
+        return list(reversed(self.referrals))
 
 
 @pytest.fixture
@@ -45,51 +75,71 @@ async def client() -> AsyncClient:
         yield test_client
 
 
-async def test_create_referral_returns_id_and_received_status(
+async def test_create_referral_returns_all_intake_fields(
     client: AsyncClient,
 ) -> None:
-    response = await client.post(
-        "/api/referrals",
-        json={
-            "patient_id": "SYN-1042",
-            "patient_name": "Avery Morgan",
-            "referring_provider": "Dr. Morgan Lee",
-            "requested_specialist": "Cardiology",
-            "reason": "Persistent palpitations",
-            "urgency": "Urgent",
-            "supporting_details": "ECG report attached to the synthetic intake.",
-        },
-    )
+    payload = referral_payload()
+
+    response = await client.post("/api/referrals", json=payload)
 
     assert response.status_code == 201
-    assert response.json()["referral_id"] == "REF-000001"
-    assert response.json()["workflow_status"] == "Received"
-    assert response.json()["patient_id"] == "SYN-1042"
-    assert response.json()["patient_name"] == "Avery Morgan"
+    body = response.json()
+    assert body["referral_id"] == "CC-2026-0001"
+    assert body["patient_id"] == "SYN-P0001"
+    assert body["workflow_status"] == "Awaiting Authorization"
+    assert body["notification_status"] == "fallback"
+    for field, value in payload.items():
+        if field != "received_at":
+            assert body[field] == value
+
+
+async def test_list_referrals_returns_all_saved_referrals(client: AsyncClient) -> None:
+    first_payload = referral_payload("CC-2026-0001")
+    second_payload = referral_payload("CC-2026-0002")
+    second_payload["patient_id"] = "SYN-P0002"
+
+    await client.post("/api/referrals", json=first_payload)
+    await client.post("/api/referrals", json=second_payload)
+    response = await client.get("/api/referrals")
+
+    assert response.status_code == 200
+    assert [row["referral_id"] for row in response.json()] == [
+        "CC-2026-0002",
+        "CC-2026-0001",
+    ]
+    assert len(response.json()[0]) == 27
 
 
 @pytest.mark.parametrize(
     "missing_field",
     [
+        "referral_id",
+        "received_at",
+        "site",
+        "source_channel",
         "patient_id",
-        "patient_name",
-        "referring_provider",
-        "requested_specialist",
-        "reason",
+        "payer",
+        "plan",
+        "service_line",
         "urgency",
+        "referring_provider_id",
+        "referral_order_present_at_intake",
+        "clinical_notes_complete_at_intake",
+        "member_id_present_at_intake",
+        "authorization_required",
+        "authorization_status",
+        "missing_information_at_intake",
+        "suspected_duplicate_at_intake",
+        "any_intake_issue_at_intake",
+        "initial_issue_category",
+        "workflow_status",
+        "days_open",
     ],
 )
 async def test_required_referral_field_is_identified(
     client: AsyncClient, missing_field: str
 ) -> None:
-    payload = {
-        "patient_id": "SYN-1042",
-        "patient_name": "Avery Morgan",
-        "referring_provider": "Dr. Morgan Lee",
-        "requested_specialist": "Cardiology",
-        "reason": "Persistent palpitations",
-        "urgency": "Routine",
-    }
+    payload = deepcopy(referral_payload())
     del payload[missing_field]
 
     response = await client.post("/api/referrals", json=payload)
@@ -101,34 +151,20 @@ async def test_required_referral_field_is_identified(
 async def test_blank_required_referral_field_is_rejected(
     client: AsyncClient,
 ) -> None:
-    response = await client.post(
-        "/api/referrals",
-        json={
-            "patient_id": "   ",
-            "patient_name": "Avery Morgan",
-            "referring_provider": "Dr. Morgan Lee",
-            "requested_specialist": "Cardiology",
-            "reason": "Persistent palpitations",
-            "urgency": "Routine",
-        },
-    )
+    payload = referral_payload()
+    payload["referral_id"] = "   "
+
+    response = await client.post("/api/referrals", json=payload)
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"][-1] == "patient_id"
+    assert response.json()["detail"][0]["loc"][-1] == "referral_id"
 
 
-async def test_invalid_urgency_is_rejected(client: AsyncClient) -> None:
-    response = await client.post(
-        "/api/referrals",
-        json={
-            "patient_id": "SYN-1042",
-            "patient_name": "Avery Morgan",
-            "referring_provider": "Dr. Morgan Lee",
-            "requested_specialist": "Cardiology",
-            "reason": "Persistent palpitations",
-            "urgency": "Emergency",
-        },
-    )
+async def test_invalid_workflow_status_is_rejected(client: AsyncClient) -> None:
+    payload = referral_payload()
+    payload["workflow_status"] = "Unknown"
+
+    response = await client.post("/api/referrals", json=payload)
 
     assert response.status_code == 422
-    assert response.json()["detail"][0]["loc"][-1] == "urgency"
+    assert response.json()["detail"][0]["loc"][-1] == "workflow_status"

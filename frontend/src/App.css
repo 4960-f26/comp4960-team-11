@@ -27,12 +27,14 @@ body {
 
 button,
 input,
+select,
 textarea {
   font: inherit;
 }
 
 button,
 input,
+select,
 textarea {
   border-radius: 8px;
 }
@@ -276,6 +278,7 @@ legend > span {
 }
 
 input,
+select,
 textarea {
   width: 100%;
   border: 1px solid #cad3ce;
@@ -286,6 +289,11 @@ textarea {
 }
 
 input {
+  min-height: 46px;
+  padding: 0 13px;
+}
+
+select {
   min-height: 46px;
   padding: 0 13px;
 }
@@ -302,6 +310,7 @@ textarea::placeholder {
 }
 
 input:focus,
+select:focus,
 textarea:focus {
   border-color: #338064;
   box-shadow: 0 0 0 3px rgb(51 128 100 / 13%);

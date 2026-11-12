@@ -11,7 +11,7 @@ from backend.database import (
     get_referral_repository,
     initialize_database,
 )
-from backend.models import ReferralCreate, ReferralSubmission
+from backend.models import Referral, ReferralCreate, ReferralSubmission
 from backend.notifications import DiscordReferralNotifier
 
 
@@ -51,6 +51,14 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
     @application.get("/health")
     async def health() -> dict[str, str]:
         return {"status": "ok"}
+
+    @application.get("/api/referrals", response_model=list[Referral])
+    async def list_referrals(
+        repository: Annotated[
+            ReferralRepository, Depends(get_referral_repository)
+        ],
+    ) -> list[Referral]:
+        return await repository.list_all()
 
     @application.post(
         "/api/referrals",

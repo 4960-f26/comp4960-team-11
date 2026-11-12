@@ -23,14 +23,12 @@ class InMemoryReferralRepository:
         self.referrals: list[Referral] = []
 
     async def create(self, referral: ReferralCreate) -> Referral:
-        saved_referral = Referral(
-            **referral.model_dump(),
-            referral_id=f"REF-{len(self.referrals) + 1:06d}",
-            workflow_status="Received",
-            received_at=datetime.now(UTC),
-        )
+        saved_referral = Referral.model_validate(referral)
         self.referrals.append(saved_referral)
         return saved_referral
+
+    async def list_all(self) -> list[Referral]:
+        return list(self.referrals)
 
 
 @pytest.fixture
@@ -41,20 +39,37 @@ def anyio_backend() -> str:
 @pytest.fixture
 def referral() -> Referral:
     return Referral(
-        referral_id="REF-000001",
-        patient_id="SYN-1042",
-        patient_name="Avery Morgan",
-        referring_provider="Dr. Morgan Lee",
-        requested_specialist="Cardiology",
-        reason="Persistent palpitations",
+        referral_id="CC-2026-0001",
+        received_at=datetime(2026, 8, 4, 12, 0, tzinfo=UTC),
+        site="Central",
+        source_channel="Fax",
+        patient_id="SYN-P0001",
+        payer="Northstar Health",
+        plan="Select HMO",
+        service_line="Gastroenterology",
         urgency="Urgent",
-        supporting_details="Synthetic ECG report attached.",
-        workflow_status="Received",
-        received_at=datetime(2026, 11, 12, 22, 30, tzinfo=UTC),
+        referring_provider_id="SYN-RP-001",
+        referral_order_present_at_intake=True,
+        clinical_notes_complete_at_intake=True,
+        member_id_present_at_intake=True,
+        authorization_required=True,
+        authorization_status="Pending",
+        missing_information_at_intake=False,
+        suspected_duplicate_at_intake=False,
+        any_intake_issue_at_intake=False,
+        initial_issue_category="No issue",
+        workflow_status="Awaiting Authorization",
+        assigned_coordinator="Coordinator B",
+        last_follow_up_date="2026-08-04",
+        days_open=29,
+        next_action="Check payer portal",
+        ready_date=None,
+        days_to_ready=None,
+        possible_match_referral_id=None,
     )
 
 
-async def test_discord_adapter_sends_patient_status_and_timestamp_embed(
+async def test_discord_adapter_sends_referral_status_and_timestamp_embed(
     referral: Referral,
 ) -> None:
     discord_post = AsyncMock(
@@ -83,15 +98,23 @@ async def test_discord_adapter_sends_patient_status_and_timestamp_embed(
             "description": "A referral is ready for coordinator review.",
             "color": 0x216E57,
             "fields": [
-                {"name": "Patient", "value": "Avery Morgan", "inline": True},
-                {"name": "Request status", "value": "Received", "inline": True},
+                {
+                    "name": "Referral ID",
+                    "value": "CC-2026-0001",
+                    "inline": True,
+                },
+                {
+                    "name": "Request status",
+                    "value": "Awaiting Authorization",
+                    "inline": True,
+                },
             ],
             "footer": {"text": "CommunityCare Referral Tracker"},
-            "timestamp": "2026-11-12T22:30:00+00:00",
+            "timestamp": "2026-08-04T12:00:00+00:00",
         }
     ]
-    assert "REF-000001" not in str(payload)
-    assert "Persistent palpitations" not in str(payload)
+    assert "SYN-P0001" not in str(payload)
+    assert "Northstar Health" not in str(payload)
     assert result.status is NotificationStatus.SENT
     assert result.message == "Discord notification sent."
 
@@ -139,6 +162,7 @@ async def test_discord_rejected_message_submission_falls_back(
 
 
 async def test_discord_api_outage_keeps_referral_submission_working(
+    referral: Referral,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     repository = InMemoryReferralRepository()
@@ -166,18 +190,11 @@ async def test_discord_api_outage_keeps_referral_submission_working(
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.post(
             "/api/referrals",
-            json={
-                "patient_id": "SYN-2048",
-                "patient_name": "Jordan Ellis",
-                "referring_provider": "Dr. Avery Patel",
-                "requested_specialist": "Neurology",
-                "reason": "Recurring headaches",
-                "urgency": "Routine",
-            },
+            json=referral.model_dump(mode="json"),
         )
 
     assert response.status_code == 201
-    assert response.json()["referral_id"] == "REF-000001"
+    assert response.json()["referral_id"] == "CC-2026-0001"
     assert response.json()["notification_status"] == "fallback"
     assert "notify coordinators manually" in response.json()["notification_message"]
     assert len(repository.referrals) == 1

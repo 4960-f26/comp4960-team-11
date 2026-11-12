@@ -1,31 +1,76 @@
-import { FormEvent, useState } from 'react'
+import { FormEvent, ReactNode, useState } from 'react'
 import './App.css'
 
 type Urgency = 'Routine' | 'Urgent'
+type WorkflowStatus =
+  | 'Received'
+  | 'Awaiting Authorization'
+  | 'Closed Complete'
+  | 'Duplicate Review'
+  | 'Needs Information'
+  | 'Ready to Schedule'
+  | 'Scheduled'
 
 type Referral = {
   referral_id: string
-  patient_id: string
-  patient_name: string
-  referring_provider: string
-  requested_specialist: string
-  reason: string
-  urgency: Urgency
-  supporting_details: string | null
-  workflow_status: string
   received_at: string
+  site: string
+  source_channel: string
+  patient_id: string
+  payer: string
+  plan: string
+  service_line: string
+  urgency: Urgency
+  referring_provider_id: string
+  referral_order_present_at_intake: boolean
+  clinical_notes_complete_at_intake: boolean
+  member_id_present_at_intake: boolean
+  authorization_required: boolean
+  authorization_status: string
+  missing_information_at_intake: boolean
+  suspected_duplicate_at_intake: boolean
+  any_intake_issue_at_intake: boolean
+  initial_issue_category: string
+  workflow_status: WorkflowStatus
+  assigned_coordinator: string | null
+  last_follow_up_date: string | null
+  days_open: number
+  next_action: string | null
+  ready_date: string | null
+  days_to_ready: number | null
+  possible_match_referral_id: string | null
   notification_status: 'sent' | 'fallback'
   notification_message: string
 }
 
 type ReferralForm = {
+  referralId: string
+  receivedAt: string
+  site: string
+  sourceChannel: string
   patientId: string
-  patientName: string
-  referringProvider: string
-  requestedSpecialist: string
-  reason: string
+  payer: string
+  plan: string
+  serviceLine: string
   urgency: Urgency
-  supportingDetails: string
+  referringProviderId: string
+  referralOrderPresentAtIntake: boolean
+  clinicalNotesCompleteAtIntake: boolean
+  memberIdPresentAtIntake: boolean
+  authorizationRequired: boolean
+  authorizationStatus: string
+  missingInformationAtIntake: boolean
+  suspectedDuplicateAtIntake: boolean
+  anyIntakeIssueAtIntake: boolean
+  initialIssueCategory: string
+  workflowStatus: WorkflowStatus
+  assignedCoordinator: string
+  lastFollowUpDate: string
+  daysOpen: string
+  nextAction: string
+  readyDate: string
+  daysToReady: string
+  possibleMatchReferralId: string
 }
 
 type ApiError = {
@@ -33,23 +78,63 @@ type ApiError = {
 }
 
 const EMPTY_FORM: ReferralForm = {
+  referralId: '',
+  receivedAt: '',
+  site: '',
+  sourceChannel: '',
   patientId: '',
-  patientName: '',
-  referringProvider: '',
-  requestedSpecialist: '',
-  reason: '',
+  payer: '',
+  plan: '',
+  serviceLine: '',
   urgency: 'Routine',
-  supportingDetails: '',
+  referringProviderId: '',
+  referralOrderPresentAtIntake: true,
+  clinicalNotesCompleteAtIntake: true,
+  memberIdPresentAtIntake: true,
+  authorizationRequired: false,
+  authorizationStatus: 'Not Required',
+  missingInformationAtIntake: false,
+  suspectedDuplicateAtIntake: false,
+  anyIntakeIssueAtIntake: false,
+  initialIssueCategory: 'No issue',
+  workflowStatus: 'Received',
+  assignedCoordinator: '',
+  lastFollowUpDate: '',
+  daysOpen: '0',
+  nextAction: '',
+  readyDate: '',
+  daysToReady: '',
+  possibleMatchReferralId: '',
 }
 
 const FIELD_LABELS: Record<string, string> = {
+  referral_id: 'Referral ID',
+  received_at: 'Received at',
+  site: 'Site',
+  source_channel: 'Source channel',
   patient_id: 'Patient ID',
-  patient_name: 'Patient name',
-  referring_provider: 'Referring provider',
-  requested_specialist: 'Requested specialist',
-  reason: 'Reason for referral',
+  payer: 'Payer',
+  plan: 'Plan',
+  service_line: 'Service line',
   urgency: 'Urgency',
-  supporting_details: 'Supporting details',
+  referring_provider_id: 'Referring provider ID',
+  referral_order_present_at_intake: 'Referral/order present at intake',
+  clinical_notes_complete_at_intake: 'Clinical notes complete at intake',
+  member_id_present_at_intake: 'Member ID present at intake',
+  authorization_required: 'Authorization required',
+  authorization_status: 'Authorization status',
+  missing_information_at_intake: 'Missing information at intake',
+  suspected_duplicate_at_intake: 'Suspected duplicate at intake',
+  any_intake_issue_at_intake: 'Any intake issue at intake',
+  initial_issue_category: 'Initial issue category',
+  workflow_status: 'Workflow status',
+  assigned_coordinator: 'Assigned coordinator',
+  last_follow_up_date: 'Last follow-up date',
+  days_open: 'Days open',
+  next_action: 'Next action',
+  ready_date: 'Ready date',
+  days_to_ready: 'Days to ready',
+  possible_match_referral_id: 'Possible match referral ID',
 }
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -59,9 +144,7 @@ async function errorMessage(response: Response): Promise<string> {
 
   try {
     const body = (await response.json()) as ApiError
-    if (typeof body.detail === 'string') {
-      return body.detail
-    }
+    if (typeof body.detail === 'string') return body.detail
     if (Array.isArray(body.detail)) {
       return body.detail
         .map((item) => {
@@ -77,6 +160,74 @@ async function errorMessage(response: Response): Promise<string> {
   }
 
   return fallback
+}
+
+type FieldProps = {
+  children?: ReactNode
+  label: string
+  name: string
+  onChange: (value: string) => void
+  optional?: boolean
+  required?: boolean
+  type?: string
+  value: string
+}
+
+function Field({
+  children,
+  label,
+  name,
+  onChange,
+  optional = false,
+  required = false,
+  type = 'text',
+  value,
+}: FieldProps) {
+  return (
+    <div className="field">
+      <label htmlFor={name}>
+        {label}{' '}
+        {required && <span aria-hidden="true">*</span>}
+        {optional && <span className="optional">Optional</span>}
+      </label>
+      {children ?? (
+        <input
+          id={name}
+          name={name}
+          onChange={(event) => onChange(event.target.value)}
+          required={required}
+          type={type}
+          value={value}
+        />
+      )}
+    </div>
+  )
+}
+
+type BooleanFieldProps = {
+  label: string
+  name: string
+  onChange: (value: boolean) => void
+  value: boolean
+}
+
+function BooleanField({ label, name, onChange, value }: BooleanFieldProps) {
+  return (
+    <div className="field">
+      <label htmlFor={name}>
+        {label} <span aria-hidden="true">*</span>
+      </label>
+      <select
+        id={name}
+        name={name}
+        onChange={(event) => onChange(event.target.value === 'true')}
+        value={String(value)}
+      >
+        <option value="true">Yes</option>
+        <option value="false">No</option>
+      </select>
+    </div>
+  )
 }
 
 export default function App() {
@@ -103,19 +254,39 @@ export default function App() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          referral_id: form.referralId,
+          received_at: new Date(form.receivedAt).toISOString(),
+          site: form.site,
+          source_channel: form.sourceChannel,
           patient_id: form.patientId,
-          patient_name: form.patientName,
-          referring_provider: form.referringProvider,
-          requested_specialist: form.requestedSpecialist,
-          reason: form.reason,
+          payer: form.payer,
+          plan: form.plan,
+          service_line: form.serviceLine,
           urgency: form.urgency,
-          supporting_details: form.supportingDetails || null,
+          referring_provider_id: form.referringProviderId,
+          referral_order_present_at_intake:
+            form.referralOrderPresentAtIntake,
+          clinical_notes_complete_at_intake:
+            form.clinicalNotesCompleteAtIntake,
+          member_id_present_at_intake: form.memberIdPresentAtIntake,
+          authorization_required: form.authorizationRequired,
+          authorization_status: form.authorizationStatus,
+          missing_information_at_intake: form.missingInformationAtIntake,
+          suspected_duplicate_at_intake: form.suspectedDuplicateAtIntake,
+          any_intake_issue_at_intake: form.anyIntakeIssueAtIntake,
+          initial_issue_category: form.initialIssueCategory,
+          workflow_status: form.workflowStatus,
+          assigned_coordinator: form.assignedCoordinator || null,
+          last_follow_up_date: form.lastFollowUpDate || null,
+          days_open: Number(form.daysOpen),
+          next_action: form.nextAction || null,
+          ready_date: form.readyDate || null,
+          days_to_ready: form.daysToReady ? Number(form.daysToReady) : null,
+          possible_match_referral_id: form.possibleMatchReferralId || null,
         }),
       })
 
-      if (!response.ok) {
-        throw new Error(await errorMessage(response))
-      }
+      if (!response.ok) throw new Error(await errorMessage(response))
 
       setSavedReferral((await response.json()) as Referral)
       setForm(EMPTY_FORM)
@@ -158,8 +329,8 @@ export default function App() {
             <p className="eyebrow">Referral intake</p>
             <h1>Enter a new referral</h1>
             <p>
-              Add the information received from the patient or referring
-              provider. The referral will begin in <strong>Received</strong>.
+              Record all fields from the CommunityCare synthetic referral intake
+              workflow.
             </p>
           </div>
           <div className="privacy-note">
@@ -170,155 +341,98 @@ export default function App() {
 
         <div className="workspace">
           <form className="referral-form" onSubmit={createReferral}>
-            <section className="form-section" aria-labelledby="patient-heading">
+            <section className="form-section" aria-labelledby="identity-heading">
               <div className="section-heading">
                 <span className="section-number">1</span>
                 <div>
-                  <h2 id="patient-heading">Patient &amp; provider</h2>
-                  <p>Identify the synthetic patient and referral source.</p>
+                  <h2 id="identity-heading">Referral identification</h2>
+                  <p>Identify when, where, and how the referral arrived.</p>
                 </div>
               </div>
-
               <div className="field-grid">
-                <div className="field">
-                  <label htmlFor="patient-name">
-                    Synthetic patient name <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="patient-name"
-                    name="patientName"
-                    maxLength={150}
-                    onChange={(event) =>
-                      updateField('patientName', event.target.value)
-                    }
-                    placeholder="e.g. Avery Morgan"
-                    required
-                    value={form.patientName}
-                  />
-                  <small>Do not enter a real patient name.</small>
-                </div>
-
-                <div className="field">
-                  <label htmlFor="patient-id">
-                    Patient ID <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="patient-id"
-                    name="patientId"
-                    maxLength={40}
-                    onChange={(event) => updateField('patientId', event.target.value)}
-                    placeholder="e.g. SYN-1042"
-                    required
-                    value={form.patientId}
-                  />
-                  <small>Do not enter a real patient identifier.</small>
-                </div>
-
-                <div className="field">
-                  <label htmlFor="referring-provider">
-                    Referring provider <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="referring-provider"
-                    name="referringProvider"
-                    maxLength={150}
-                    onChange={(event) =>
-                      updateField('referringProvider', event.target.value)
-                    }
-                    placeholder="e.g. Dr. Morgan Lee"
-                    required
-                    value={form.referringProvider}
-                  />
-                </div>
+                <Field label="Referral ID" name="referral-id" onChange={(value) => updateField('referralId', value)} required value={form.referralId} />
+                <Field label="Received at" name="received-at" onChange={(value) => updateField('receivedAt', value)} required type="datetime-local" value={form.receivedAt} />
+                <Field label="Site" name="site" onChange={(value) => updateField('site', value)} required value={form.site} />
+                <Field label="Source channel" name="source-channel" onChange={(value) => updateField('sourceChannel', value)} required value={form.sourceChannel} />
+                <Field label="Patient ID" name="patient-id" onChange={(value) => updateField('patientId', value)} required value={form.patientId} />
               </div>
             </section>
 
-            <section className="form-section" aria-labelledby="care-heading">
+            <section className="form-section" aria-labelledby="coverage-heading">
               <div className="section-heading">
                 <span className="section-number">2</span>
                 <div>
-                  <h2 id="care-heading">Care request</h2>
-                  <p>Record where the referral is going and why.</p>
+                  <h2 id="coverage-heading">Coverage &amp; requested care</h2>
+                  <p>Record coverage, service line, urgency, and referral source.</p>
                 </div>
               </div>
-
               <div className="field-grid">
-                <div className="field">
-                  <label htmlFor="requested-specialist">
-                    Requested specialist <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="requested-specialist"
-                    name="requestedSpecialist"
-                    maxLength={150}
-                    onChange={(event) =>
-                      updateField('requestedSpecialist', event.target.value)
-                    }
-                    placeholder="e.g. Cardiology"
-                    required
-                    value={form.requestedSpecialist}
-                  />
-                </div>
+                <Field label="Payer" name="payer" onChange={(value) => updateField('payer', value)} required value={form.payer} />
+                <Field label="Plan" name="plan" onChange={(value) => updateField('plan', value)} required value={form.plan} />
+                <Field label="Service line" name="service-line" onChange={(value) => updateField('serviceLine', value)} required value={form.serviceLine} />
+                <Field label="Urgency" name="urgency" onChange={() => undefined} required value={form.urgency}>
+                  <select id="urgency" onChange={(event) => updateField('urgency', event.target.value as Urgency)} value={form.urgency}>
+                    <option>Routine</option>
+                    <option>Urgent</option>
+                  </select>
+                </Field>
+                <Field label="Referring provider ID" name="referring-provider-id" onChange={(value) => updateField('referringProviderId', value)} required value={form.referringProviderId} />
+              </div>
+            </section>
 
-                <fieldset className="field urgency-field">
-                  <legend>
-                    Urgency <span aria-hidden="true">*</span>
-                  </legend>
-                  <div className="segmented-control">
-                    {(['Routine', 'Urgent'] as const).map((urgency) => (
-                      <label key={urgency}>
-                        <input
-                          checked={form.urgency === urgency}
-                          name="urgency"
-                          onChange={() => updateField('urgency', urgency)}
-                          type="radio"
-                          value={urgency}
-                        />
-                        <span>{urgency}</span>
-                      </label>
-                    ))}
-                  </div>
-                </fieldset>
-
-                <div className="field field-wide">
-                  <label htmlFor="reason">
-                    Reason for referral <span aria-hidden="true">*</span>
-                  </label>
-                  <textarea
-                    id="reason"
-                    name="reason"
-                    maxLength={2000}
-                    onChange={(event) => updateField('reason', event.target.value)}
-                    placeholder="Briefly describe the reason for this referral"
-                    required
-                    rows={4}
-                    value={form.reason}
-                  />
+            <section className="form-section" aria-labelledby="checks-heading">
+              <div className="section-heading">
+                <span className="section-number">3</span>
+                <div>
+                  <h2 id="checks-heading">Intake checks</h2>
+                  <p>Capture completeness, authorization, and intake issues.</p>
                 </div>
+              </div>
+              <div className="field-grid">
+                <BooleanField label="Referral/order present at intake" name="referral-order-present" onChange={(value) => updateField('referralOrderPresentAtIntake', value)} value={form.referralOrderPresentAtIntake} />
+                <BooleanField label="Clinical notes complete at intake" name="clinical-notes-complete" onChange={(value) => updateField('clinicalNotesCompleteAtIntake', value)} value={form.clinicalNotesCompleteAtIntake} />
+                <BooleanField label="Member ID present at intake" name="member-id-present" onChange={(value) => updateField('memberIdPresentAtIntake', value)} value={form.memberIdPresentAtIntake} />
+                <BooleanField label="Authorization required" name="authorization-required" onChange={(value) => updateField('authorizationRequired', value)} value={form.authorizationRequired} />
+                <Field label="Authorization status" name="authorization-status" onChange={(value) => updateField('authorizationStatus', value)} required value={form.authorizationStatus} />
+                <BooleanField label="Missing information at intake" name="missing-information" onChange={(value) => updateField('missingInformationAtIntake', value)} value={form.missingInformationAtIntake} />
+                <BooleanField label="Suspected duplicate at intake" name="suspected-duplicate" onChange={(value) => updateField('suspectedDuplicateAtIntake', value)} value={form.suspectedDuplicateAtIntake} />
+                <BooleanField label="Any intake issue at intake" name="any-intake-issue" onChange={(value) => updateField('anyIntakeIssueAtIntake', value)} value={form.anyIntakeIssueAtIntake} />
+                <Field label="Initial issue category" name="initial-issue-category" onChange={(value) => updateField('initialIssueCategory', value)} required value={form.initialIssueCategory} />
+              </div>
+            </section>
 
-                <div className="field field-wide">
-                  <label htmlFor="supporting-details">
-                    Supporting details <span className="optional">Optional</span>
-                  </label>
-                  <textarea
-                    id="supporting-details"
-                    name="supportingDetails"
-                    maxLength={5000}
-                    onChange={(event) =>
-                      updateField('supportingDetails', event.target.value)
-                    }
-                    placeholder="List supporting documents or other relevant intake details"
-                    rows={3}
-                    value={form.supportingDetails}
-                  />
+            <section className="form-section" aria-labelledby="workflow-heading">
+              <div className="section-heading">
+                <span className="section-number">4</span>
+                <div>
+                  <h2 id="workflow-heading">Workflow &amp; follow-up</h2>
+                  <p>Record ownership, timing, next action, and possible matches.</p>
                 </div>
+              </div>
+              <div className="field-grid">
+                <Field label="Workflow status" name="workflow-status" onChange={() => undefined} required value={form.workflowStatus}>
+                  <select id="workflow-status" onChange={(event) => updateField('workflowStatus', event.target.value as WorkflowStatus)} value={form.workflowStatus}>
+                    <option>Received</option>
+                    <option>Awaiting Authorization</option>
+                    <option>Closed Complete</option>
+                    <option>Duplicate Review</option>
+                    <option>Needs Information</option>
+                    <option>Ready to Schedule</option>
+                    <option>Scheduled</option>
+                  </select>
+                </Field>
+                <Field label="Assigned coordinator" name="assigned-coordinator" onChange={(value) => updateField('assignedCoordinator', value)} optional value={form.assignedCoordinator} />
+                <Field label="Last follow-up date" name="last-follow-up-date" onChange={(value) => updateField('lastFollowUpDate', value)} optional type="date" value={form.lastFollowUpDate} />
+                <Field label="Days open" name="days-open" onChange={(value) => updateField('daysOpen', value)} required type="number" value={form.daysOpen} />
+                <Field label="Next action" name="next-action" onChange={(value) => updateField('nextAction', value)} optional value={form.nextAction} />
+                <Field label="Ready date" name="ready-date" onChange={(value) => updateField('readyDate', value)} optional type="date" value={form.readyDate} />
+                <Field label="Days to ready" name="days-to-ready" onChange={(value) => updateField('daysToReady', value)} optional type="number" value={form.daysToReady} />
+                <Field label="Possible match referral ID" name="possible-match-referral-id" onChange={(value) => updateField('possibleMatchReferralId', value)} optional value={form.possibleMatchReferralId} />
               </div>
             </section>
 
             <div className="form-actions">
-              <p>
-                <span aria-hidden="true">*</span> Required fields
-              </p>
+              <p><span aria-hidden="true">*</span> Required fields</p>
               <button disabled={isSubmitting} type="submit">
                 {isSubmitting ? 'Submitting…' : 'Submit referral'}
                 {!isSubmitting && <span aria-hidden="true">→</span>}
@@ -336,93 +450,31 @@ export default function App() {
           <aside aria-label="Referral submission status">
             {savedReferral ? (
               <section className="confirmation" aria-live="polite">
-                <div className="success-icon" aria-hidden="true">
-                  ✓
-                </div>
+                <div className="success-icon" aria-hidden="true">✓</div>
                 <p className="eyebrow">Successfully submitted</p>
                 <h2>Referral received</h2>
-                <p className="confirmation-copy">
-                  The referral is saved and ready for coordinator review.
-                </p>
-                <div
-                  className={`notification-outcome notification-${savedReferral.notification_status}`}
-                  role={
-                    savedReferral.notification_status === 'fallback'
-                      ? 'alert'
-                      : 'status'
-                  }
-                >
-                  <strong>
-                    {savedReferral.notification_status === 'sent'
-                      ? 'Discord notified'
-                      : 'Notification fallback'}
-                  </strong>
+                <p className="confirmation-copy">The complete intake record is saved.</p>
+                <div className={`notification-outcome notification-${savedReferral.notification_status}`} role={savedReferral.notification_status === 'fallback' ? 'alert' : 'status'}>
+                  <strong>{savedReferral.notification_status === 'sent' ? 'Discord notified' : 'Notification fallback'}</strong>
                   <span>{savedReferral.notification_message}</span>
                 </div>
                 <dl>
-                  <div>
-                    <dt>Referral ID</dt>
-                    <dd>{savedReferral.referral_id}</dd>
-                  </div>
-                  <div>
-                    <dt>Status</dt>
-                    <dd>
-                      <span className="status-dot" aria-hidden="true" />
-                      {savedReferral.workflow_status}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Patient name</dt>
-                    <dd>{savedReferral.patient_name}</dd>
-                  </div>
-                  <div>
-                    <dt>Patient ID</dt>
-                    <dd>{savedReferral.patient_id}</dd>
-                  </div>
-                  <div>
-                    <dt>Received</dt>
-                    <dd>
-                      {new Date(savedReferral.received_at).toLocaleString([], {
-                        dateStyle: 'medium',
-                        timeStyle: 'short',
-                      })}
-                    </dd>
-                  </div>
+                  <div><dt>Referral ID</dt><dd>{savedReferral.referral_id}</dd></div>
+                  <div><dt>Status</dt><dd><span className="status-dot" aria-hidden="true" />{savedReferral.workflow_status}</dd></div>
+                  <div><dt>Patient ID</dt><dd>{savedReferral.patient_id}</dd></div>
+                  <div><dt>Site</dt><dd>{savedReferral.site}</dd></div>
+                  <div><dt>Received</dt><dd>{new Date(savedReferral.received_at).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</dd></div>
                 </dl>
-                <button
-                  className="secondary-button"
-                  onClick={() => setSavedReferral(null)}
-                  type="button"
-                >
-                  Enter another referral
-                </button>
+                <button className="secondary-button" onClick={() => setSavedReferral(null)} type="button">Enter another referral</button>
               </section>
             ) : (
               <section className="progress-card">
-                <p className="eyebrow">What happens next</p>
-                <h2>One shared starting point</h2>
+                <p className="eyebrow">Complete intake</p>
+                <h2>One shared record</h2>
                 <ol>
-                  <li>
-                    <span>1</span>
-                    <div>
-                      <strong>Referral is recorded</strong>
-                      <p>A unique referral ID is assigned.</p>
-                    </div>
-                  </li>
-                  <li>
-                    <span>2</span>
-                    <div>
-                      <strong>Status begins as Received</strong>
-                      <p>Staff can confirm it entered the workflow.</p>
-                    </div>
-                  </li>
-                  <li>
-                    <span>3</span>
-                    <div>
-                      <strong>Coordinator reviews intake</strong>
-                      <p>The referral can move to its next step.</p>
-                    </div>
-                  </li>
+                  <li><span>1</span><div><strong>All 27 fields are captured</strong><p>The form matches the synthetic workbook.</p></div></li>
+                  <li><span>2</span><div><strong>The referral is saved</strong><p>Referral ID is the stable database key.</p></div></li>
+                  <li><span>3</span><div><strong>Discord is notified</strong><p>The card shows only ID, status, and time.</p></div></li>
                 </ol>
               </section>
             )}
