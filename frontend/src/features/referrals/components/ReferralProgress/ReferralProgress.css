@@ -1,0 +1,62 @@
+.progress-card {
+  position: sticky;
+  top: 24px;
+  padding: 28px;
+  border: 1px solid #dfe5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 45px rgb(36 65 54 / 6%);
+}
+
+.progress-card h2 {
+  margin-bottom: 24px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.55rem;
+  font-weight: 500;
+}
+
+.progress-card ol {
+  display: grid;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress-card li {
+  display: flex;
+  gap: 13px;
+}
+
+.progress-card li > span {
+  display: grid;
+  flex: 0 0 auto;
+  width: 25px;
+  height: 25px;
+  place-items: center;
+  border: 1px solid #ccdad4;
+  border-radius: 50%;
+  color: #32755d;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.progress-card strong {
+  display: block;
+  margin-bottom: 3px;
+  color: #35443e;
+  font-size: 0.8rem;
+}
+
+.progress-card li p {
+  margin-bottom: 0;
+  color: #85908b;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+@media (max-width: 900px) {
+  .progress-card {
+    position: static;
+  }
+}

@@ -103,15 +103,16 @@ use an external uptime monitor to alert on CommunityCare API downtime.
 ## Jack section
 I am a senior at Wentworth Institute of Technology
 
-Run backend linting and tests:
+Run backend linting plus backend and frontend tests:
 
 ```bash
 make check
 ```
 
-Run frontend linting and a production build:
+Run the frontend test suite by itself, frontend linting, and a production build:
 
 ```bash
+make frontend-test
 make frontend-lint
 make frontend-build
 ```

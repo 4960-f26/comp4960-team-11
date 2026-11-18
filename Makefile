@@ -42,6 +42,7 @@ format:
 
 test:
 	uv run pytest -q
+	npm run test --prefix frontend
 
 frontend-lint:
 	npm run lint --prefix frontend

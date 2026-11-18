@@ -1,0 +1,33 @@
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 330px;
+  gap: 24px;
+  align-items: start;
+}
+
+.privacy-note {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 13px;
+  border: 1px solid #cfe2d9;
+  border-radius: 8px;
+  background: #edf8f3;
+  color: #386655;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.privacy-note span {
+  color: #49a27e;
+  font-size: 0.6rem;
+}
+
+@media (max-width: 900px) {
+  .workspace { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 660px) {
+  .privacy-note { width: fit-content; }
+}

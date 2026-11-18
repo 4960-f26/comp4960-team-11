@@ -1,0 +1,117 @@
+.confirmation {
+  position: sticky;
+  top: 24px;
+  padding: 28px;
+  border: 1px solid #dfe5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 45px rgb(36 65 54 / 6%);
+}
+
+.confirmation h2 {
+  margin-bottom: 9px;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.55rem;
+  font-weight: 500;
+}
+
+.success-icon {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 22px;
+  place-items: center;
+  border-radius: 50%;
+  background: #e5f5ed;
+  color: #207352;
+  font-size: 1.35rem;
+  font-weight: 800;
+}
+
+.confirmation .eyebrow {
+  margin-bottom: 7px;
+}
+
+.confirmation-copy {
+  margin-bottom: 24px;
+  color: #76827d;
+  font-size: 0.8rem;
+  line-height: 1.55;
+}
+
+.notification-outcome {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 20px;
+  padding: 11px 12px;
+  border: 1px solid #cfe2d9;
+  border-radius: 8px;
+  background: #edf8f3;
+  color: #386655;
+  font-size: 0.73rem;
+  line-height: 1.45;
+}
+
+.notification-outcome strong {
+  font-size: 0.76rem;
+}
+
+.notification-fallback {
+  border-color: #edd9ad;
+  background: #fff8e8;
+  color: #725820;
+}
+
+.confirmation dl {
+  margin: 0 0 24px;
+  border-top: 1px solid #e5eae7;
+}
+
+.confirmation dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid #e5eae7;
+}
+
+.confirmation dt {
+  color: #87918d;
+  font-size: 0.72rem;
+}
+
+.confirmation dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #32413b;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-align: right;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #3caf7d;
+}
+
+.secondary-button {
+  width: 100%;
+  border: 1px solid #b8cbc3;
+  background: #fff;
+  color: #286d55;
+}
+
+.secondary-button:hover:not(:disabled) {
+  background: #f0f7f4;
+}
+
+@media (max-width: 900px) {
+  .confirmation {
+    position: static;
+  }
+}
