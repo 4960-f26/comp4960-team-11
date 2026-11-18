@@ -1,4 +1,4 @@
-import { FormEvent, ReactNode, useState } from 'react'
+import { FormEvent, ReactNode, useEffect, useMemo, useState } from 'react'
 import './App.css'
 
 type Urgency = 'Routine' | 'Urgent'
@@ -11,7 +11,7 @@ type WorkflowStatus =
   | 'Ready to Schedule'
   | 'Scheduled'
 
-type Referral = {
+type ReferralRecord = {
   referral_id: string
   received_at: string
   site: string
@@ -39,6 +39,9 @@ type Referral = {
   ready_date: string | null
   days_to_ready: number | null
   possible_match_referral_id: string | null
+}
+
+type ReferralSubmission = ReferralRecord & {
   notification_status: 'sent' | 'fallback'
   notification_message: string
 }
@@ -230,11 +233,226 @@ function BooleanField({ label, name, onChange, value }: BooleanFieldProps) {
   )
 }
 
+type ReferralColumn = {
+  key: keyof ReferralRecord
+  label: string
+}
+
+const REFERRAL_COLUMNS: ReferralColumn[] = [
+  { key: 'referral_id', label: 'Referral ID' },
+  { key: 'received_at', label: 'Received at' },
+  { key: 'site', label: 'Site' },
+  { key: 'source_channel', label: 'Source channel' },
+  { key: 'patient_id', label: 'Patient ID' },
+  { key: 'payer', label: 'Payer' },
+  { key: 'plan', label: 'Plan' },
+  { key: 'service_line', label: 'Service line' },
+  { key: 'urgency', label: 'Urgency' },
+  { key: 'referring_provider_id', label: 'Referring provider ID' },
+  {
+    key: 'referral_order_present_at_intake',
+    label: 'Referral/order present',
+  },
+  {
+    key: 'clinical_notes_complete_at_intake',
+    label: 'Clinical notes complete',
+  },
+  { key: 'member_id_present_at_intake', label: 'Member ID present' },
+  { key: 'authorization_required', label: 'Authorization required' },
+  { key: 'authorization_status', label: 'Authorization status' },
+  { key: 'missing_information_at_intake', label: 'Missing information' },
+  { key: 'suspected_duplicate_at_intake', label: 'Suspected duplicate' },
+  { key: 'any_intake_issue_at_intake', label: 'Any intake issue' },
+  { key: 'initial_issue_category', label: 'Initial issue category' },
+  { key: 'workflow_status', label: 'Workflow status' },
+  { key: 'assigned_coordinator', label: 'Assigned coordinator' },
+  { key: 'last_follow_up_date', label: 'Last follow-up date' },
+  { key: 'days_open', label: 'Days open' },
+  { key: 'next_action', label: 'Next action' },
+  { key: 'ready_date', label: 'Ready date' },
+  { key: 'days_to_ready', label: 'Days to ready' },
+  { key: 'possible_match_referral_id', label: 'Possible match ID' },
+]
+
+function displayValue(referral: ReferralRecord, key: keyof ReferralRecord) {
+  const value = referral[key]
+  if (value === null || value === '') return '—'
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+  if (key === 'received_at') {
+    return new Date(String(value)).toLocaleString([], {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+    })
+  }
+  return String(value)
+}
+
+function ReferralsTablePage() {
+  const [referrals, setReferrals] = useState<ReferralRecord[]>([])
+  const [search, setSearch] = useState('')
+  const [statusFilter, setStatusFilter] = useState('')
+  const [isLoading, setIsLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+
+  useEffect(() => {
+    const controller = new AbortController()
+
+    async function loadReferrals() {
+      setIsLoading(true)
+      setLoadError('')
+      try {
+        const response = await fetch(`${API_URL}/api/referrals`, {
+          signal: controller.signal,
+        })
+        if (!response.ok) {
+          throw new Error(`Unable to load referrals (status ${response.status}).`)
+        }
+        setReferrals((await response.json()) as ReferralRecord[])
+      } catch (error) {
+        if (error instanceof DOMException && error.name === 'AbortError') return
+        setLoadError(
+          error instanceof Error
+            ? error.message
+            : 'Unable to load referrals. Please try again.',
+        )
+      } finally {
+        if (!controller.signal.aborted) setIsLoading(false)
+      }
+    }
+
+    void loadReferrals()
+    return () => controller.abort()
+  }, [])
+
+  const statuses = useMemo(
+    () =>
+      Array.from(new Set(referrals.map((referral) => referral.workflow_status))).sort(),
+    [referrals],
+  )
+
+  const filteredReferrals = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    return referrals.filter((referral) => {
+      const matchesStatus =
+        !statusFilter || referral.workflow_status === statusFilter
+      const matchesSearch =
+        !query ||
+        [
+          referral.referral_id,
+          referral.patient_id,
+          referral.site,
+          referral.service_line,
+          referral.payer,
+          referral.assigned_coordinator ?? '',
+        ].some((value) => value.toLowerCase().includes(query))
+      return matchesStatus && matchesSearch
+    })
+  }, [referrals, search, statusFilter])
+
+  return (
+    <main id="top" className="page-shell referrals-page">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <span>Referrals</span>
+        <span aria-hidden="true">/</span>
+        <strong>All referrals</strong>
+      </nav>
+
+      <section className="page-intro referrals-intro">
+        <div>
+          <p className="eyebrow">Referral registry</p>
+          <h1>All referrals</h1>
+          <p>Review every synthetic intake record synchronized from the workbook.</p>
+        </div>
+        <div className="record-count" aria-live="polite">
+          <strong>{filteredReferrals.length}</strong>
+          <span>{filteredReferrals.length === 1 ? 'record' : 'records'}</span>
+        </div>
+      </section>
+
+      <section className="referrals-card" aria-label="Referral records">
+        <div className="table-toolbar">
+          <div className="field table-search">
+            <label htmlFor="referral-search">Search referrals</label>
+            <input
+              id="referral-search"
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Referral ID, patient ID, site, service line…"
+              type="search"
+              value={search}
+            />
+          </div>
+          <div className="field table-filter">
+            <label htmlFor="status-filter">Workflow status</label>
+            <select
+              id="status-filter"
+              onChange={(event) => setStatusFilter(event.target.value)}
+              value={statusFilter}
+            >
+              <option value="">All statuses</option>
+              {statuses.map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        {isLoading && <div className="table-state">Loading referrals…</div>}
+        {loadError && (
+          <div className="table-state table-state-error" role="alert">
+            <strong>Referrals could not be loaded</strong>
+            <span>{loadError}</span>
+          </div>
+        )}
+        {!isLoading && !loadError && (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  {REFERRAL_COLUMNS.map((column) => (
+                    <th key={column.key} scope="col">
+                      {column.label}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredReferrals.map((referral) => (
+                  <tr key={referral.referral_id}>
+                    {REFERRAL_COLUMNS.map((column) => (
+                      <td key={column.key}>{displayValue(referral, column.key)}</td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {filteredReferrals.length === 0 && (
+              <div className="table-state">No referrals match these filters.</div>
+            )}
+          </div>
+        )}
+      </section>
+    </main>
+  )
+}
+
 export default function App() {
   const [form, setForm] = useState<ReferralForm>(EMPTY_FORM)
-  const [savedReferral, setSavedReferral] = useState<Referral | null>(null)
+  const [savedReferral, setSavedReferral] = useState<ReferralSubmission | null>(null)
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [activePage, setActivePage] = useState(
+    window.location.hash === '#referrals' ? 'referrals' : 'new',
+  )
+
+  useEffect(() => {
+    function handleHashChange() {
+      setActivePage(window.location.hash === '#referrals' ? 'referrals' : 'new')
+    }
+    window.addEventListener('hashchange', handleHashChange)
+    return () => window.removeEventListener('hashchange', handleHashChange)
+  }, [])
 
   function updateField<Key extends keyof ReferralForm>(
     field: Key,
@@ -288,7 +506,7 @@ export default function App() {
 
       if (!response.ok) throw new Error(await errorMessage(response))
 
-      setSavedReferral((await response.json()) as Referral)
+      setSavedReferral((await response.json()) as ReferralSubmission)
       setForm(EMPTY_FORM)
     } catch (error) {
       setSubmitError(
@@ -304,19 +522,35 @@ export default function App() {
   return (
     <div className="app-shell">
       <header className="site-header">
-        <a className="brand" href="#top" aria-label="CommunityCare home">
+        <a className="brand" href="#new" aria-label="CommunityCare home">
           <span className="brand-mark" aria-hidden="true">
             <span />
             <span />
           </span>
           <span>CommunityCare</span>
         </a>
-        <div className="staff-badge">
-          <span className="staff-dot" aria-hidden="true" />
-          Staff workspace
+        <div className="header-actions">
+          <nav className="primary-nav" aria-label="Primary navigation">
+            <a aria-current={activePage === 'new' ? 'page' : undefined} href="#new">
+              New referral
+            </a>
+            <a
+              aria-current={activePage === 'referrals' ? 'page' : undefined}
+              href="#referrals"
+            >
+              All referrals
+            </a>
+          </nav>
+          <div className="staff-badge">
+            <span className="staff-dot" aria-hidden="true" />
+            Staff workspace
+          </div>
         </div>
       </header>
 
+      {activePage === 'referrals' ? (
+        <ReferralsTablePage />
+      ) : (
       <main id="top" className="page-shell">
         <nav className="breadcrumb" aria-label="Breadcrumb">
           <span>Referrals</span>
@@ -481,6 +715,7 @@ export default function App() {
           </aside>
         </div>
       </main>
+      )}
     </div>
   )
 }

@@ -9,7 +9,7 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 - Enter every field from the synthetic Referral Intake worksheet.
 - Reject missing, blank, or invalid required values without creating a referral.
 - Persist the worksheet's stable Referral ID and complete intake record in PostgreSQL.
-- List all records with `GET /api/referrals`.
+- Browse all records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
 - Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.

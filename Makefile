@@ -1,4 +1,4 @@
-.PHONY: backend build-up check db-down db-up down format frontend frontend-build frontend-lint import-referrals install lint lint-md test
+.PHONY: backend build-up check db-down db-up down format frontend frontend-build frontend-lint frontend-test import-referrals install lint lint-md test
 
 CYAN := $(shell tput setaf 6 2>/dev/null)
 GREEN := $(shell tput setaf 2 2>/dev/null)
@@ -45,6 +45,9 @@ test:
 
 frontend-lint:
 	npm run lint --prefix frontend
+
+frontend-test:
+	npm run test --prefix frontend
 
 frontend-build:
 	npm run build --prefix frontend

@@ -91,6 +91,35 @@ textarea {
   font-weight: 700;
 }
 
+.header-actions,
+.primary-nav {
+  display: flex;
+  align-items: center;
+}
+
+.header-actions {
+  gap: 24px;
+}
+
+.primary-nav {
+  gap: 4px;
+}
+
+.primary-nav a {
+  padding: 9px 12px;
+  border-radius: 7px;
+  color: #65716c;
+  font-size: 0.78rem;
+  font-weight: 720;
+  text-decoration: none;
+}
+
+.primary-nav a:hover,
+.primary-nav a[aria-current="page"] {
+  background: #edf5f1;
+  color: #216e57;
+}
+
 .staff-dot,
 .status-dot {
   width: 8px;
@@ -592,6 +621,139 @@ button:disabled {
   background: #f0f7f4;
 }
 
+.referrals-page {
+  width: min(1500px, calc(100% - 48px));
+}
+
+.referrals-intro {
+  align-items: center;
+}
+
+.record-count {
+  display: grid;
+  min-width: 112px;
+  padding: 14px 18px;
+  border: 1px solid #cfe2d9;
+  border-radius: 10px;
+  background: #edf8f3;
+  color: #386655;
+  text-align: center;
+}
+
+.record-count strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.record-count span {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.referrals-card {
+  overflow: hidden;
+  border: 1px solid #dfe5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 45px rgb(36 65 54 / 6%);
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: end;
+  gap: 18px;
+  padding: 22px 24px;
+  border-bottom: 1px solid #dfe5e1;
+  background: #fafbfa;
+}
+
+.table-search {
+  width: min(520px, 100%);
+}
+
+.table-filter {
+  width: min(260px, 100%);
+}
+
+.table-scroll {
+  overflow: auto;
+  max-height: 68vh;
+}
+
+.table-scroll table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #33413c;
+  font-size: 0.76rem;
+}
+
+.table-scroll th,
+.table-scroll td {
+  max-width: 280px;
+  padding: 12px 14px;
+  border-right: 1px solid #edf0ee;
+  border-bottom: 1px solid #e5eae7;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.table-scroll th {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  background: #f3f7f5;
+  color: #52615b;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.table-scroll th:first-child,
+.table-scroll td:first-child {
+  position: sticky;
+  z-index: 1;
+  left: 0;
+  background: #fff;
+  color: #1f654f;
+  font-weight: 800;
+}
+
+.table-scroll th:first-child {
+  z-index: 3;
+  background: #f3f7f5;
+}
+
+.table-scroll tbody tr:hover td {
+  background: #f8fbf9;
+}
+
+.table-scroll tbody tr:hover td:first-child {
+  background: #f3f8f5;
+}
+
+.table-state {
+  display: grid;
+  gap: 4px;
+  padding: 40px 24px;
+  color: #72807a;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.table-state-error {
+  color: #813d36;
+}
+
 @media (max-width: 900px) {
   .workspace {
     grid-template-columns: 1fr;
@@ -611,6 +773,15 @@ button:disabled {
 
   .staff-badge {
     font-size: 0;
+  }
+
+  .header-actions {
+    gap: 7px;
+  }
+
+  .primary-nav a {
+    padding: 8px;
+    font-size: 0.7rem;
   }
 
   .page-shell {
@@ -654,5 +825,18 @@ button:disabled {
 
   .alert {
     margin: 0 21px 22px;
+  }
+
+  .referrals-page {
+    width: min(100% - 28px, 1000px);
+  }
+
+  .referrals-intro {
+    grid-template-columns: 1fr auto;
+  }
+
+  .table-toolbar {
+    align-items: stretch;
+    flex-direction: column;
   }
 }
