@@ -108,6 +108,25 @@ describe('referralsApi', () => {
     )
   })
 
+  it('explains when the submitted referral ID already exists', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            detail:
+              'Referral ID CC-2026-0001 already exists. Enter a unique Referral ID.',
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    )
+
+    await expect(createReferral(REFERRAL_FIXTURE)).rejects.toThrow(
+      'Referral ID CC-2026-0001 already exists. Enter a unique Referral ID.',
+    )
+  })
+
   it('adds an explicit duplicate-bypass query when confirmed', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(SUBMISSION_FIXTURE), {

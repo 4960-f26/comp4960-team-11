@@ -7,7 +7,9 @@ from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.database import (
+    ReferralAlreadyExistsError,
     ReferralNotFoundError,
+    ReferralPersistenceError,
     ReferralRepository,
     get_referral_repository,
     initialize_database,
@@ -18,7 +20,10 @@ from backend.models import (
     ReferralCreate,
     ReferralSubmission,
 )
-from backend.notifications import DiscordReferralNotifier
+from backend.notifications import (
+    DiscordReferralNotifier,
+    ReferralNotificationEvent,
+)
 
 
 def frontend_origins() -> list[str]:
@@ -32,6 +37,19 @@ async def get_referral_notifier() -> DiscordReferralNotifier:
     return DiscordReferralNotifier(
         os.getenv("DISCORD_BOT_TOKEN"), os.getenv("DISCORD_CHANNEL_ID")
     )
+
+
+async def notify_submission_issue(
+    notifier: DiscordReferralNotifier,
+    referral: ReferralCreate,
+    event: ReferralNotificationEvent,
+    *,
+    matching_referral_id: str | None = None,
+) -> None:
+    notification_referral = referral.model_copy(
+        update={"possible_match_referral_id": matching_referral_id}
+    )
+    await notifier.notify(notification_referral, event=event)
 
 
 def create_app(*, initialize_schema: bool = True) -> FastAPI:
@@ -81,8 +99,49 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
         ],
         bypass_duplicate_warning: bool = False,
     ) -> ReferralSubmission:
-        duplicate = await repository.find_duplicate(referral)
+        try:
+            existing_id = await repository.get_by_id(referral.referral_id)
+            duplicate = (
+                None
+                if existing_id is not None
+                else await repository.find_duplicate(referral)
+            )
+        except ReferralPersistenceError as error:
+            await notify_submission_issue(
+                notifier,
+                referral,
+                ReferralNotificationEvent.SUBMISSION_FAILED,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "The referral could not be checked or saved. "
+                    "Please try again or contact a coordinator."
+                ),
+            ) from error
+
+        if existing_id is not None:
+            await notify_submission_issue(
+                notifier,
+                referral,
+                ReferralNotificationEvent.DUPLICATE_BLOCKED,
+                matching_referral_id=existing_id.referral_id,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Referral ID {referral.referral_id} already exists. "
+                    "Enter a unique Referral ID."
+                ),
+            )
+
         if duplicate is not None and not bypass_duplicate_warning:
+            await notify_submission_issue(
+                notifier,
+                referral,
+                ReferralNotificationEvent.DUPLICATE_BLOCKED,
+                matching_referral_id=duplicate.referral_id,
+            )
             warning = DuplicateReferralWarning(
                 matching_referral_id=duplicate.referral_id
             )
@@ -98,10 +157,43 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
                 }
             )
 
-        saved_referral = await repository.create(referral)
+        try:
+            saved_referral = await repository.create(referral)
+        except ReferralAlreadyExistsError as error:
+            await notify_submission_issue(
+                notifier,
+                referral,
+                ReferralNotificationEvent.DUPLICATE_BLOCKED,
+                matching_referral_id=referral.referral_id,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=(
+                    f"Referral ID {referral.referral_id} already exists. "
+                    "Enter a unique Referral ID."
+                ),
+            ) from error
+        except ReferralPersistenceError as error:
+            await notify_submission_issue(
+                notifier,
+                referral,
+                ReferralNotificationEvent.SUBMISSION_FAILED,
+            )
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail=(
+                    "The referral could not be saved. "
+                    "Please try again or contact a coordinator."
+                ),
+            ) from error
+
         notification = await notifier.notify(
             saved_referral,
-            duplicate_warning_bypassed=duplicate is not None,
+            event=(
+                ReferralNotificationEvent.DUPLICATE_BYPASSED
+                if duplicate is not None
+                else ReferralNotificationEvent.RECEIVED
+            ),
         )
         return ReferralSubmission(
             **saved_referral.model_dump(),

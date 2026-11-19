@@ -15,7 +15,7 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 - Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.
-- Send a distinct Discord alert when a coordinator bypasses a duplicate warning, while keeping patient information out of the message.
+- Send distinct Discord alerts for blocked duplicates, bypassed duplicate warnings, and failed saves, while keeping patient information out of each message.
 
 Only synthetic data may be entered in the class application.
 
