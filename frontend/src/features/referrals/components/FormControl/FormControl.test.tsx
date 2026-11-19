@@ -29,4 +29,19 @@ describe('form controls', () => {
     )
     expect(onChange).toHaveBeenCalledWith(true)
   })
+
+  it('renders immutable values as read-only inputs', () => {
+    render(
+      <FormControl
+        label="Referral ID"
+        name="referral-id"
+        readOnly
+        value="REF-1001"
+      />,
+    )
+
+    expect(screen.getByRole('textbox', { name: 'Referral ID' })).toHaveAttribute(
+      'readonly',
+    )
+  })
 })

@@ -7,6 +7,7 @@ type FormControlProps = {
   name: string
   onChange?: (value: string) => void
   optional?: boolean
+  readOnly?: boolean
   required?: boolean
   type?: string
   value?: string
@@ -18,6 +19,7 @@ export function FormControl({
   name,
   onChange,
   optional = false,
+  readOnly = false,
   required = false,
   type = 'text',
   value = '',
@@ -34,6 +36,7 @@ export function FormControl({
           id={name}
           name={name}
           onChange={(event) => onChange?.(event.target.value)}
+          readOnly={readOnly}
           required={required}
           type={type}
           value={value}

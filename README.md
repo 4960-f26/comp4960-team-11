@@ -10,6 +10,7 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 - Reject missing, blank, or invalid required values without creating a referral.
 - Persist the worksheet's stable Referral ID and complete intake record in PostgreSQL.
 - Browse all records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
+- Open any referral from the pinned Referral ID column, edit its complete intake record in a drawer, and persist the changes with `PUT /api/referrals/{referral_id}`.
 - Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.
@@ -135,4 +136,4 @@ make down
 
 ## Current limitations
 
-This is the first referral intake slice, not the complete MVP. Duplicate review, authentication and authorization, referral search, status updates, history, and reporting are not implemented yet. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local Compose stack exercises the real PostgreSQL path. Never use real PII or PHI in this class environment.
+This is the first referral intake slice, not the complete MVP. Duplicate review, authentication and authorization, audited status-transition rules, history, and reporting are not implemented yet. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local Compose stack exercises the real PostgreSQL path. Never use real PII or PHI in this class environment.

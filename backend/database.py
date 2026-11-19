@@ -79,6 +79,14 @@ class ReferralRepository(Protocol):
 
     async def list_all(self) -> list[Referral]: ...
 
+    async def update(
+        self, referral_id: str, referral: ReferralCreate
+    ) -> Referral: ...
+
+
+class ReferralNotFoundError(Exception):
+    """Raised when a referral cannot be found for an update."""
+
 
 class PostgresReferralRepository:
     def __init__(self, connection: psycopg.AsyncConnection) -> None:
@@ -111,6 +119,77 @@ class PostgresReferralRepository:
         )
         rows = await cursor.fetchall()
         return [Referral.model_validate(row) for row in rows]
+
+    async def update(self, referral_id: str, referral: ReferralCreate) -> Referral:
+        cursor = await self.connection.execute(
+            """
+            UPDATE referral_intake
+            SET
+                received_at = %s,
+                site = %s,
+                source_channel = %s,
+                patient_id = %s,
+                payer = %s,
+                plan = %s,
+                service_line = %s,
+                urgency = %s,
+                referring_provider_id = %s,
+                referral_order_present_at_intake = %s,
+                clinical_notes_complete_at_intake = %s,
+                member_id_present_at_intake = %s,
+                authorization_required = %s,
+                authorization_status = %s,
+                missing_information_at_intake = %s,
+                suspected_duplicate_at_intake = %s,
+                any_intake_issue_at_intake = %s,
+                initial_issue_category = %s,
+                workflow_status = %s,
+                assigned_coordinator = %s,
+                last_follow_up_date = %s,
+                days_open = %s,
+                next_action = %s,
+                ready_date = %s,
+                days_to_ready = %s,
+                possible_match_referral_id = %s
+            WHERE referral_id = %s
+            RETURNING
+                referral_id,
+                received_at,
+                site,
+                source_channel,
+                patient_id,
+                payer,
+                plan,
+                service_line,
+                urgency,
+                referring_provider_id,
+                referral_order_present_at_intake,
+                clinical_notes_complete_at_intake,
+                member_id_present_at_intake,
+                authorization_required,
+                authorization_status,
+                missing_information_at_intake,
+                suspected_duplicate_at_intake,
+                any_intake_issue_at_intake,
+                initial_issue_category,
+                workflow_status,
+                assigned_coordinator,
+                last_follow_up_date,
+                days_open,
+                next_action,
+                ready_date,
+                days_to_ready,
+                possible_match_referral_id
+            """,
+            referral_values(referral)[1:] + (referral_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            await self.connection.rollback()
+            raise ReferralNotFoundError(referral_id)
+
+        await self.connection.commit()
+        return Referral.model_validate(row)
 
 
 def get_database_url() -> str:

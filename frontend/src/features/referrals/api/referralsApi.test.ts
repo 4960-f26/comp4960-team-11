@@ -1,9 +1,29 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { REFERRAL_FIXTURE, SUBMISSION_FIXTURE } from '../testFixtures'
-import { createReferral, listReferrals } from './referralsApi'
+import {
+  createReferral,
+  listReferrals,
+  resolveApiUrl,
+  updateReferral,
+} from './referralsApi'
 
 describe('referralsApi', () => {
   afterEach(() => vi.unstubAllGlobals())
+
+  it('uses same-origin API routes in production when no URL is configured', () => {
+    expect(resolveApiUrl(undefined, false)).toBe('')
+  })
+
+  it('uses the local FastAPI server during Vite development', () => {
+    expect(resolveApiUrl(undefined, true)).toBe('http://localhost:8000')
+  })
+
+  it('honors explicit URLs, including an empty same-origin URL', () => {
+    expect(resolveApiUrl('', false)).toBe('')
+    expect(resolveApiUrl('https://api.example.test', false)).toBe(
+      'https://api.example.test',
+    )
+  })
 
   it('loads the referrals collection', async () => {
     const fetchMock = vi.fn().mockResolvedValue(
@@ -18,6 +38,24 @@ describe('referralsApi', () => {
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:8000/api/referrals',
       { signal: undefined },
+    )
+  })
+
+  it('passes an abort signal while loading referrals', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+    const controller = new AbortController()
+
+    await listReferrals(controller.signal)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/api/referrals',
+      { signal: controller.signal },
     )
   })
 
@@ -42,6 +80,45 @@ describe('referralsApi', () => {
     )
   })
 
+  it('updates one referral as JSON', async () => {
+    const updatedReferral = { ...REFERRAL_FIXTURE, site: 'East Clinic' }
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(updatedReferral), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await expect(
+      updateReferral(REFERRAL_FIXTURE.referral_id, updatedReferral),
+    ).resolves.toEqual(updatedReferral)
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/api/referrals/REF-1001',
+      expect.objectContaining({
+        method: 'PUT',
+        body: JSON.stringify(updatedReferral),
+      }),
+    )
+  })
+
+  it('URL-encodes the referral ID used by the update endpoint', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(REFERRAL_FIXTURE), {
+        status: 200,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await updateReferral('REF/100 1', REFERRAL_FIXTURE)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/api/referrals/REF%2F100%201',
+      expect.any(Object),
+    )
+  })
+
   it('turns validation details into readable field errors', async () => {
     vi.stubGlobal(
       'fetch',
@@ -60,5 +137,32 @@ describe('referralsApi', () => {
     await expect(createReferral(REFERRAL_FIXTURE)).rejects.toThrow(
       'Referral ID: Field required',
     )
+  })
+
+  it('surfaces an API detail message from a failed update', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(JSON.stringify({ detail: 'Referral was not found.' }), {
+          status: 404,
+          headers: { 'Content-Type': 'application/json' },
+        }),
+      ),
+    )
+
+    await expect(
+      updateReferral('REF-404', REFERRAL_FIXTURE),
+    ).rejects.toThrow('Referral was not found.')
+  })
+
+  it('uses a status-aware fallback when an error body is not JSON', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(new Response('unavailable', { status: 503 })),
+    )
+
+    await expect(
+      updateReferral('REF-1001', REFERRAL_FIXTURE),
+    ).rejects.toThrow('Unable to update the referral (status 503).')
   })
 })

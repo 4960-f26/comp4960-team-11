@@ -37,13 +37,24 @@ const FIELD_LABELS: Record<string, string> = {
   possible_match_referral_id: 'Possible match referral ID',
 }
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000'
+export function resolveApiUrl(
+  configuredUrl: string | undefined,
+  isDevelopment: boolean,
+): string {
+  return configuredUrl ?? (isDevelopment ? 'http://localhost:8000' : '')
+}
+
+const API_URL = resolveApiUrl(
+  import.meta.env.VITE_API_URL,
+  import.meta.env.DEV,
+)
 
 async function responseError(
   response: Response,
-  action: 'load' | 'submit',
+  action: 'load' | 'submit' | 'update',
 ): Promise<Error> {
-  const fallback = `Unable to ${action} referrals (status ${response.status}).`
+  const subject = action === 'load' ? 'referrals' : 'the referral'
+  const fallback = `Unable to ${action} ${subject} (status ${response.status}).`
 
   try {
     const body = (await response.json()) as ApiErrorBody
@@ -82,4 +93,20 @@ export async function createReferral(
   })
   if (!response.ok) throw await responseError(response, 'submit')
   return (await response.json()) as ReferralSubmission
+}
+
+export async function updateReferral(
+  referralId: string,
+  referral: ReferralRecord,
+): Promise<ReferralRecord> {
+  const response = await fetch(
+    `${API_URL}/api/referrals/${encodeURIComponent(referralId)}`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(referral),
+    },
+  )
+  if (!response.ok) throw await responseError(response, 'update')
+  return (await response.json()) as ReferralRecord
 }

@@ -36,6 +36,15 @@
 
 .table-state-error { color: #813d36; }
 
+.update-message {
+  padding: 12px 24px;
+  border-bottom: 1px solid #cfe2d9;
+  background: #edf8f3;
+  color: #386655;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
 @media (max-width: 660px) {
   .referrals-page { width: min(100% - 28px, 1000px); }
   .referrals-intro { grid-template-columns: 1fr auto; }
