@@ -101,6 +101,25 @@ saved, shows staff the manual-notification fallback, and writes a privacy-safe
 warning. Discord outages cannot be announced through the unavailable Discord API;
 use an external uptime monitor to alert on CommunityCare API downtime.
 
+## Deploy to the Mac server
+
+CI and CD use separate GitHub Actions workflows. A push to `main` first runs CI
+and uploads the production frontend. The CD workflow starts only after that CI
+run succeeds, downloads the frontend from the same run, and deploys the exact
+tested commit on the self-hosted Mac runner.
+
+The server must have a valid LaunchAgent at
+`~/Library/LaunchAgents/com.joshnardone.comp4960-team11.backend.plist` and the
+application configuration at `~/Sites/comp4960-team11/backend.env`. Deployment
+will bootstrap and enable an unloaded LaunchAgent, but it deliberately will not
+create secrets or terminate an unknown process that occupies port 8000. Backend
+startup errors are written to `~/Sites/comp4960-team11/backend.error.log`.
+
+The LaunchAgent must use the label
+`com.joshnardone.comp4960-team11.backend`. Its backend should listen on
+`127.0.0.1:8000`; Caddy serves the application and health endpoint on
+`127.0.0.1:3001`.
+
 ## Jack section
 I am a senior at Wentworth Institute of Technology
 
