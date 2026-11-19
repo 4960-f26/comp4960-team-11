@@ -50,10 +50,11 @@ function displayValue(referral: ReferralRecord, key: keyof ReferralRecord) {
 }
 
 type ReferralsTableProps = {
+  onEdit: (referral: ReferralRecord) => void
   referrals: ReferralRecord[]
 }
 
-export function ReferralsTable({ referrals }: ReferralsTableProps) {
+export function ReferralsTable({ onEdit, referrals }: ReferralsTableProps) {
   return (
     <div className="table-scroll">
       <table>
@@ -66,10 +67,37 @@ export function ReferralsTable({ referrals }: ReferralsTableProps) {
         </thead>
         <tbody>
           {referrals.map((referral) => (
-            <tr key={referral.referral_id}>
-              {REFERRAL_COLUMNS.map((column) => (
-                <td key={column.key}>{displayValue(referral, column.key)}</td>
-              ))}
+            <tr
+              key={referral.referral_id}
+              onClick={() => onEdit(referral)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') onEdit(referral)
+              }}
+              tabIndex={0}
+            >
+              {REFERRAL_COLUMNS.map((column) =>
+                column.key === 'referral_id' ? (
+                  <td key={column.key}>
+                    <div className="referral-id-cell">
+                      <span>{referral.referral_id}</span>
+                      <button
+                        aria-label={`Edit referral ${referral.referral_id}`}
+                        className="table-edit-button"
+                        onClick={(event) => {
+                          event.stopPropagation()
+                          onEdit(referral)
+                        }}
+                        onKeyDown={(event) => event.stopPropagation()}
+                        type="button"
+                      >
+                        Edit
+                      </button>
+                    </div>
+                  </td>
+                ) : (
+                  <td key={column.key}>{displayValue(referral, column.key)}</td>
+                ),
+              )}
             </tr>
           ))}
         </tbody>

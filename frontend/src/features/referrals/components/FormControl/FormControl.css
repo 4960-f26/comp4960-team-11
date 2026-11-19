@@ -56,3 +56,9 @@
   border-color: #338064;
   box-shadow: 0 0 0 3px rgb(51 128 100 / 13%);
 }
+
+.field input:read-only {
+  border-color: #d8dedb;
+  background: #f1f4f2;
+  color: #65716c;
+}

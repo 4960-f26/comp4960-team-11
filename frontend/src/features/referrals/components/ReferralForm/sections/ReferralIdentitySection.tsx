@@ -4,7 +4,8 @@ import type { ReferralFormSectionProps } from '../ReferralForm.types'
 export function ReferralIdentitySection({
   form,
   updateField,
-}: ReferralFormSectionProps) {
+  referralIdReadOnly = false,
+}: ReferralFormSectionProps & { referralIdReadOnly?: boolean }) {
   return (
     <section className="form-section" aria-labelledby="identity-heading">
       <div className="section-heading">
@@ -15,7 +16,7 @@ export function ReferralIdentitySection({
         </div>
       </div>
       <div className="field-grid">
-        <FormControl label="Referral ID" name="referral-id" onChange={(value) => updateField('referralId', value)} required value={form.referralId} />
+        <FormControl label="Referral ID" name="referral-id" onChange={(value) => updateField('referralId', value)} readOnly={referralIdReadOnly} required value={form.referralId} />
         <FormControl label="Received at" name="received-at" onChange={(value) => updateField('receivedAt', value)} required type="datetime-local" value={form.receivedAt} />
         <FormControl label="Site" name="site" onChange={(value) => updateField('site', value)} required value={form.site} />
         <FormControl label="Source channel" name="source-channel" onChange={(value) => updateField('sourceChannel', value)} required value={form.sourceChannel} />

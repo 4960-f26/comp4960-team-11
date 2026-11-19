@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { listReferrals } from '../../api/referralsApi'
+import { ReferralEditDrawer } from '../../components/ReferralEditDrawer/ReferralEditDrawer'
 import { ReferralFilters } from '../../components/ReferralFilters/ReferralFilters'
 import { ReferralsTable } from '../../components/ReferralsTable/ReferralsTable'
 import type { ReferralRecord } from '../../model/referral'
@@ -11,6 +12,8 @@ export function ReferralsPage() {
   const [statusFilter, setStatusFilter] = useState('')
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [selectedReferral, setSelectedReferral] = useState<ReferralRecord | null>(null)
+  const [updateMessage, setUpdateMessage] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -54,6 +57,18 @@ export function ReferralsPage() {
     })
   }, [referrals, search, statusFilter])
 
+  function handleReferralSaved(updatedReferral: ReferralRecord) {
+    setReferrals((current) =>
+      current.map((referral) =>
+        referral.referral_id === updatedReferral.referral_id
+          ? updatedReferral
+          : referral,
+      ),
+    )
+    setSelectedReferral(null)
+    setUpdateMessage(`Referral ${updatedReferral.referral_id} was updated.`)
+  }
+
   return (
     <main id="top" className="page-shell referrals-page">
       <nav className="breadcrumb" aria-label="Breadcrumb">
@@ -78,8 +93,27 @@ export function ReferralsPage() {
             <strong>Referrals could not be loaded</strong><span>{loadError}</span>
           </div>
         )}
-        {!isLoading && !loadError && <ReferralsTable referrals={filteredReferrals} />}
+        {updateMessage && (
+          <div className="update-message" role="status">{updateMessage}</div>
+        )}
+        {!isLoading && !loadError && (
+          <ReferralsTable
+            onEdit={(referral) => {
+              setUpdateMessage('')
+              setSelectedReferral(referral)
+            }}
+            referrals={filteredReferrals}
+          />
+        )}
       </section>
+      {selectedReferral && (
+        <ReferralEditDrawer
+          key={selectedReferral.referral_id}
+          onClose={() => setSelectedReferral(null)}
+          onSaved={handleReferralSaved}
+          referral={selectedReferral}
+        />
+      )}
     </main>
   )
 }

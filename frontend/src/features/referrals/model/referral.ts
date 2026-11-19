@@ -145,3 +145,44 @@ export function formValuesToPayload(values: ReferralFormValues): ReferralRecord 
     possible_match_referral_id: values.possibleMatchReferralId || null,
   }
 }
+
+function toLocalDateTime(value: string): string {
+  const date = new Date(value)
+  const localTime = new Date(date.getTime() - date.getTimezoneOffset() * 60_000)
+  return localTime.toISOString().slice(0, 16)
+}
+
+export function referralToFormValues(
+  referral: ReferralRecord,
+): ReferralFormValues {
+  return {
+    referralId: referral.referral_id,
+    receivedAt: toLocalDateTime(referral.received_at),
+    site: referral.site,
+    sourceChannel: referral.source_channel,
+    patientId: referral.patient_id,
+    payer: referral.payer,
+    plan: referral.plan,
+    serviceLine: referral.service_line,
+    urgency: referral.urgency,
+    referringProviderId: referral.referring_provider_id,
+    referralOrderPresentAtIntake: referral.referral_order_present_at_intake,
+    clinicalNotesCompleteAtIntake: referral.clinical_notes_complete_at_intake,
+    memberIdPresentAtIntake: referral.member_id_present_at_intake,
+    authorizationRequired: referral.authorization_required,
+    authorizationStatus: referral.authorization_status,
+    missingInformationAtIntake: referral.missing_information_at_intake,
+    suspectedDuplicateAtIntake: referral.suspected_duplicate_at_intake,
+    anyIntakeIssueAtIntake: referral.any_intake_issue_at_intake,
+    initialIssueCategory: referral.initial_issue_category,
+    workflowStatus: referral.workflow_status,
+    assignedCoordinator: referral.assigned_coordinator ?? '',
+    lastFollowUpDate: referral.last_follow_up_date ?? '',
+    daysOpen: String(referral.days_open),
+    nextAction: referral.next_action ?? '',
+    readyDate: referral.ready_date ?? '',
+    daysToReady:
+      referral.days_to_ready === null ? '' : String(referral.days_to_ready),
+    possibleMatchReferralId: referral.possible_match_referral_id ?? '',
+  }
+}

@@ -60,6 +60,35 @@
   background: #f3f8f5;
 }
 
+.table-scroll tbody tr {
+  cursor: pointer;
+}
+
+.table-scroll tbody tr:focus-visible {
+  outline: 3px solid rgb(51 128 100 / 25%);
+  outline-offset: -3px;
+}
+
+.referral-id-cell {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.table-edit-button {
+  min-height: 30px;
+  padding: 0 11px;
+  border: 1px solid #b8cbc3;
+  background: #fff;
+  color: #286d55;
+  font-size: 0.7rem;
+}
+
+.table-edit-button:hover:not(:disabled) {
+  background: #e9f4ef;
+}
+
 .table-state {
   display: grid;
   gap: 4px;

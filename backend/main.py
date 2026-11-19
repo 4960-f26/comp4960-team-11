@@ -3,10 +3,11 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated
 
-from fastapi import Depends, FastAPI, status
+from fastapi import Depends, FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from backend.database import (
+    ReferralNotFoundError,
     ReferralRepository,
     get_referral_repository,
     initialize_database,
@@ -44,7 +45,7 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
         CORSMiddleware,
         allow_origins=frontend_origins(),
         allow_credentials=True,
-        allow_methods=["GET", "POST"],
+        allow_methods=["GET", "POST", "PUT"],
         allow_headers=["Content-Type"],
     )
 
@@ -81,6 +82,27 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
             notification_status=notification.status,
             notification_message=notification.message,
         )
+
+    @application.put("/api/referrals/{referral_id}", response_model=Referral)
+    async def update_referral(
+        referral_id: str,
+        referral: ReferralCreate,
+        repository: Annotated[
+            ReferralRepository, Depends(get_referral_repository)
+        ],
+    ) -> Referral:
+        if referral.referral_id != referral_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="The referral ID in the URL and request body must match.",
+            )
+        try:
+            return await repository.update(referral_id, referral)
+        except ReferralNotFoundError as error:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Referral {referral_id} was not found.",
+            ) from error
 
     return application
 

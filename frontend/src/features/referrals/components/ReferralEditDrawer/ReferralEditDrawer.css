@@ -1,0 +1,116 @@
+.drawer-backdrop {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  background: rgb(18 31 26 / 45%);
+  backdrop-filter: blur(2px);
+}
+
+.referral-drawer {
+  display: flex;
+  width: min(720px, 100%);
+  height: 100dvh;
+  flex-direction: column;
+  overflow: hidden;
+  border-left: 1px solid #d8e0dc;
+  background: #f7f9f8;
+  box-shadow: -20px 0 55px rgb(18 31 26 / 18%);
+  animation: drawer-enter 180ms ease-out;
+}
+
+.drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 24px 28px 20px;
+  border-bottom: 1px solid #dfe5e1;
+  background: #fff;
+}
+
+.drawer-header .eyebrow {
+  margin-bottom: 5px;
+}
+
+.drawer-header h2 {
+  margin: 0;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.65rem;
+  font-weight: 500;
+}
+
+.drawer-close {
+  display: grid;
+  width: 40px;
+  min-height: 40px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid #d5ddd9;
+  border-radius: 50%;
+  background: #fff;
+  color: #50605a;
+  font-size: 1.55rem;
+}
+
+.drawer-close:hover:not(:disabled) {
+  background: #edf5f1;
+  color: #1f654f;
+}
+
+.drawer-form {
+  overflow-y: auto;
+}
+
+.drawer-form .form-section {
+  background: #fff;
+}
+
+.drawer-alert {
+  display: grid;
+  gap: 3px;
+  margin: 20px 28px 0;
+  padding: 13px 15px;
+  border: 1px solid #efc9c4;
+  border-radius: 8px;
+  background: #fff2f0;
+  color: #813d36;
+  font-size: 0.8rem;
+}
+
+.drawer-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 18px 28px;
+  border-top: 1px solid #dfe5e1;
+  background: rgb(255 255 255 / 96%);
+  backdrop-filter: blur(10px);
+}
+
+.drawer-cancel {
+  border: 1px solid #b8cbc3;
+  background: #fff;
+  color: #286d55;
+}
+
+.drawer-cancel:hover:not(:disabled) {
+  background: #f0f7f4;
+}
+
+@keyframes drawer-enter {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .referral-drawer { animation: none; }
+}
+
+@media (max-width: 660px) {
+  .drawer-header { padding: 20px; }
+  .drawer-actions { padding: 15px 20px; }
+}

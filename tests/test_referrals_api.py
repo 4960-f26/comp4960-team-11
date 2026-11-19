@@ -3,7 +3,7 @@ from copy import deepcopy
 import pytest
 from httpx2 import ASGITransport, AsyncClient
 
-from backend.database import get_referral_repository
+from backend.database import ReferralNotFoundError, get_referral_repository
 from backend.main import create_app
 from backend.models import Referral, ReferralCreate
 
@@ -53,6 +53,14 @@ class InMemoryReferralRepository:
 
     async def list_all(self) -> list[Referral]:
         return list(reversed(self.referrals))
+
+    async def update(self, referral_id: str, referral: ReferralCreate) -> Referral:
+        for index, current in enumerate(self.referrals):
+            if current.referral_id == referral_id:
+                updated = Referral.model_validate(referral)
+                self.referrals[index] = updated
+                return updated
+        raise ReferralNotFoundError(referral_id)
 
 
 @pytest.fixture
@@ -108,6 +116,73 @@ async def test_list_referrals_returns_all_saved_referrals(client: AsyncClient) -
         "CC-2026-0001",
     ]
     assert len(response.json()[0]) == 27
+
+
+async def test_update_referral_replaces_the_saved_record(client: AsyncClient) -> None:
+    payload = referral_payload()
+    await client.post("/api/referrals", json=payload)
+    payload["site"] = "North"
+    payload["workflow_status"] = "Scheduled"
+
+    response = await client.put("/api/referrals/CC-2026-0001", json=payload)
+
+    assert response.status_code == 200
+    assert response.json()["site"] == "North"
+    assert response.json()["workflow_status"] == "Scheduled"
+    listed = await client.get("/api/referrals")
+    assert listed.json()[0]["site"] == "North"
+
+
+async def test_update_referral_returns_not_found(client: AsyncClient) -> None:
+    response = await client.put(
+        "/api/referrals/CC-2026-9999",
+        json=referral_payload("CC-2026-9999"),
+    )
+
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Referral CC-2026-9999 was not found."
+
+
+async def test_update_referral_rejects_mismatched_ids(client: AsyncClient) -> None:
+    response = await client.put(
+        "/api/referrals/CC-2026-0001",
+        json=referral_payload("CC-2026-0002"),
+    )
+
+    assert response.status_code == 409
+
+
+async def test_update_referral_validates_required_fields(client: AsyncClient) -> None:
+    payload = referral_payload()
+    del payload["site"]
+
+    response = await client.put("/api/referrals/CC-2026-0001", json=payload)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "site"
+
+
+async def test_update_referral_rejects_negative_days(client: AsyncClient) -> None:
+    payload = referral_payload()
+    payload["days_open"] = -1
+
+    response = await client.put("/api/referrals/CC-2026-0001", json=payload)
+
+    assert response.status_code == 422
+    assert response.json()["detail"][0]["loc"][-1] == "days_open"
+
+
+async def test_cors_preflight_allows_referral_updates(client: AsyncClient) -> None:
+    response = await client.options(
+        "/api/referrals/CC-2026-0001",
+        headers={
+            "Origin": "http://localhost:5173",
+            "Access-Control-Request-Method": "PUT",
+        },
+    )
+
+    assert response.status_code == 200
+    assert "PUT" in response.headers["access-control-allow-methods"]
 
 
 @pytest.mark.parametrize(
