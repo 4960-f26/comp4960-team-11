@@ -4,6 +4,7 @@ import pytest
 from httpx2 import ASGITransport, AsyncClient
 
 from backend.database import ReferralNotFoundError, get_referral_repository
+from backend.duplicate_referrals import referrals_match
 from backend.main import create_app
 from backend.models import Referral, ReferralCreate
 
@@ -50,6 +51,17 @@ class InMemoryReferralRepository:
         saved_referral = Referral.model_validate(referral)
         self.referrals.append(saved_referral)
         return saved_referral
+
+    async def find_duplicate(self, referral: ReferralCreate) -> Referral | None:
+        return next(
+            (
+                existing
+                for existing in reversed(self.referrals)
+                if existing.referral_id != referral.referral_id
+                and referrals_match(referral, existing)
+            ),
+            None,
+        )
 
     async def list_all(self) -> list[Referral]:
         return list(reversed(self.referrals))
@@ -99,6 +111,55 @@ async def test_create_referral_returns_all_intake_fields(
     for field, value in payload.items():
         if field != "received_at":
             assert body[field] == value
+
+
+async def test_duplicate_referral_returns_warning_without_saving(
+    client: AsyncClient,
+) -> None:
+    await client.post("/api/referrals", json=referral_payload("CC-2026-0001"))
+
+    response = await client.post(
+        "/api/referrals",
+        json=referral_payload("CC-2026-0002"),
+    )
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == {
+        "code": "duplicate_referral",
+        "message": "A referral with matching critical fields already exists.",
+        "matching_referral_id": "CC-2026-0001",
+    }
+    listed = await client.get("/api/referrals")
+    assert [row["referral_id"] for row in listed.json()] == ["CC-2026-0001"]
+
+
+async def test_duplicate_referral_can_be_explicitly_bypassed(
+    client: AsyncClient,
+) -> None:
+    await client.post("/api/referrals", json=referral_payload("CC-2026-0001"))
+
+    response = await client.post(
+        "/api/referrals?bypass_duplicate_warning=true",
+        json=referral_payload("CC-2026-0002"),
+    )
+
+    assert response.status_code == 201
+    assert response.json()["suspected_duplicate_at_intake"] is True
+    assert response.json()["possible_match_referral_id"] == "CC-2026-0001"
+    listed = await client.get("/api/referrals")
+    assert len(listed.json()) == 2
+
+
+async def test_referral_with_different_critical_field_is_not_a_duplicate(
+    client: AsyncClient,
+) -> None:
+    await client.post("/api/referrals", json=referral_payload("CC-2026-0001"))
+    distinct = referral_payload("CC-2026-0002")
+    distinct["service_line"] = "Cardiology"
+
+    response = await client.post("/api/referrals", json=distinct)
+
+    assert response.status_code == 201
 
 
 async def test_list_referrals_returns_all_saved_referrals(client: AsyncClient) -> None:

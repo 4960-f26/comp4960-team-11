@@ -12,7 +12,12 @@ from backend.database import (
     get_referral_repository,
     initialize_database,
 )
-from backend.models import Referral, ReferralCreate, ReferralSubmission
+from backend.models import (
+    DuplicateReferralWarning,
+    Referral,
+    ReferralCreate,
+    ReferralSubmission,
+)
 from backend.notifications import DiscordReferralNotifier
 
 
@@ -74,9 +79,30 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
         notifier: Annotated[
             DiscordReferralNotifier, Depends(get_referral_notifier)
         ],
+        bypass_duplicate_warning: bool = False,
     ) -> ReferralSubmission:
+        duplicate = await repository.find_duplicate(referral)
+        if duplicate is not None and not bypass_duplicate_warning:
+            warning = DuplicateReferralWarning(
+                matching_referral_id=duplicate.referral_id
+            )
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail=warning.model_dump(),
+            )
+        if duplicate is not None:
+            referral = referral.model_copy(
+                update={
+                    "suspected_duplicate_at_intake": True,
+                    "possible_match_referral_id": duplicate.referral_id,
+                }
+            )
+
         saved_referral = await repository.create(referral)
-        notification = await notifier.notify(saved_referral)
+        notification = await notifier.notify(
+            saved_referral,
+            duplicate_warning_bypassed=duplicate is not None,
+        )
         return ReferralSubmission(
             **saved_referral.model_dump(),
             notification_status=notification.status,

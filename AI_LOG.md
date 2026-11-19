@@ -28,6 +28,7 @@
 | 2026-11-18 | Josh Nardone | OpenAI Codex | Refactored the monolithic React application into colocated feature components, pages, API and model modules, component styles, test fixtures, and Vitest/Testing Library tests; added frontend tests to `make test` and CI | Ran 14 frontend tests, ESLint, the TypeScript/Vite production build, 30 backend tests, and `git diff --check` | Pending |
 | 2026-11-19 | Josh Nardone | OpenAI Codex | Added a pinned-column referral edit action, accessible edit drawer for all 27 intake fields, persistent update endpoint, same-origin production API routing, and colocated backend/frontend tests | Ran Ruff, 38 backend tests, 40 frontend tests, ESLint, the TypeScript/Vite production build, codespell, and diff checks | Pending |
 | 2026-11-19 | Josh Nardone | OpenAI Codex | Separated Mac continuous deployment from CI and hardened LaunchAgent bootstrapping, startup checks, diagnostics, and rollback handling | Ran Ruff, backend deployment tests, the complete backend and frontend test suites, codespell, and diff checks | Pending |
+| 2026-11-19 | Josh Nardone | OpenAI Codex | Added automatic critical-field duplicate detection, a blocking referral warning with explicit bypass, duplicate metadata, and a privacy-safe Discord bypass alert | Ran Ruff, backend and frontend tests, ESLint, the TypeScript/Vite production build, codespell, and diff checks | Pending |
 
 ## Category 2 — Limited Use / Attribution Required (shown for reference)
 

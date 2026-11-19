@@ -5,12 +5,15 @@ import pytest
 from httpx2 import ASGITransport, AsyncClient
 
 from backend.database import get_referral_repository
+from backend.duplicate_referrals import referrals_match
 from backend.main import create_app, get_referral_notifier
 from backend.models import NotificationStatus, Referral, ReferralCreate
 from backend.notifications import (
     DiscordHttpResponse,
     DiscordReferralNotifier,
+    NotificationResult,
 )
+from tests.test_referrals_api import referral_payload
 
 pytestmark = pytest.mark.anyio
 
@@ -26,6 +29,17 @@ class InMemoryReferralRepository:
         saved_referral = Referral.model_validate(referral)
         self.referrals.append(saved_referral)
         return saved_referral
+
+    async def find_duplicate(self, referral: ReferralCreate) -> Referral | None:
+        return next(
+            (
+                existing
+                for existing in reversed(self.referrals)
+                if existing.referral_id != referral.referral_id
+                and referrals_match(referral, existing)
+            ),
+            None,
+        )
 
     async def list_all(self) -> list[Referral]:
         return list(self.referrals)
@@ -119,6 +133,49 @@ async def test_discord_adapter_sends_referral_status_and_timestamp_embed(
     assert result.message == "Discord notification sent."
 
 
+async def test_discord_adapter_announces_duplicate_warning_bypass(
+    referral: Referral,
+) -> None:
+    discord_post = AsyncMock(
+        return_value=DiscordHttpResponse(
+            status_code=200,
+            body={"id": "discord-message-2", "channel_id": CHANNEL_ID},
+        )
+    )
+    notifier = DiscordReferralNotifier(
+        BOT_TOKEN, CHANNEL_ID, post_json=discord_post
+    )
+    bypassed_referral = referral.model_copy(
+        update={
+            "referral_id": "CC-2026-0002",
+            "suspected_duplicate_at_intake": True,
+            "possible_match_referral_id": "CC-2026-0001",
+        }
+    )
+
+    result = await notifier.notify(
+        bypassed_referral,
+        duplicate_warning_bypassed=True,
+    )
+
+    payload = discord_post.await_args.args[1]
+    embed = payload["embeds"][0]
+    assert embed["title"] == "Duplicate warning bypassed"
+    assert embed["color"] == 0xC47A1B
+    assert {
+        "name": "Duplicate warning",
+        "value": "Bypassed",
+        "inline": True,
+    } in embed["fields"]
+    assert {
+        "name": "Possible match",
+        "value": "CC-2026-0001",
+        "inline": True,
+    } in embed["fields"]
+    assert "SYN-P0001" not in str(payload)
+    assert result.message == "Discord duplicate-bypass notification sent."
+
+
 async def test_discord_adapter_retries_malformed_response_then_falls_back(
     referral: Referral,
 ) -> None:
@@ -200,3 +257,49 @@ async def test_discord_api_outage_keeps_referral_submission_working(
     assert len(repository.referrals) == 1
     assert failed_post.await_count == 2
     assert "reason=http_503, attempts=2" in caplog.text
+
+
+async def test_duplicate_warning_blocks_then_notifies_on_explicit_bypass() -> None:
+    repository = InMemoryReferralRepository()
+    notifier = AsyncMock(spec=DiscordReferralNotifier)
+    notifier.notify.return_value = NotificationResult(
+        status=NotificationStatus.SENT,
+        message="Discord notification sent.",
+    )
+    app = create_app(initialize_schema=False)
+
+    async def override_repository() -> InMemoryReferralRepository:
+        return repository
+
+    async def override_notifier() -> DiscordReferralNotifier:
+        return notifier
+
+    app.dependency_overrides[get_referral_repository] = override_repository
+    app.dependency_overrides[get_referral_notifier] = override_notifier
+    first = referral_payload("CC-2026-0001")
+    duplicate = referral_payload("CC-2026-0002")
+
+    transport = ASGITransport(app=app)
+    async with AsyncClient(transport=transport, base_url="http://test") as client:
+        assert (await client.post("/api/referrals", json=first)).status_code == 201
+        notifier.notify.reset_mock()
+
+        blocked = await client.post("/api/referrals", json=duplicate)
+
+        assert blocked.status_code == 409
+        notifier.notify.assert_not_awaited()
+        assert len(repository.referrals) == 1
+
+        bypassed = await client.post(
+            "/api/referrals?bypass_duplicate_warning=true",
+            json=duplicate,
+        )
+
+    assert bypassed.status_code == 201
+    notifier.notify.assert_awaited_once()
+    saved_referral = notifier.notify.await_args.args[0]
+    assert saved_referral.suspected_duplicate_at_intake is True
+    assert saved_referral.possible_match_referral_id == "CC-2026-0001"
+    assert notifier.notify.await_args.kwargs == {
+        "duplicate_warning_bypassed": True
+    }

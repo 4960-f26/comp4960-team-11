@@ -5,6 +5,7 @@ from typing import Protocol
 import psycopg
 from psycopg.rows import dict_row
 
+from backend.duplicate_referrals import referrals_match
 from backend.models import Referral, ReferralCreate
 
 DEFAULT_DATABASE_URL = (
@@ -77,6 +78,8 @@ def referral_values(referral: ReferralCreate) -> tuple[object, ...]:
 class ReferralRepository(Protocol):
     async def create(self, referral: ReferralCreate) -> Referral: ...
 
+    async def find_duplicate(self, referral: ReferralCreate) -> Referral | None: ...
+
     async def list_all(self) -> list[Referral]: ...
 
     async def update(
@@ -108,6 +111,23 @@ class PostgresReferralRepository:
             raise RuntimeError("PostgreSQL did not return the created referral")
 
         return Referral.model_validate(row)
+
+    async def find_duplicate(self, referral: ReferralCreate) -> Referral | None:
+        cursor = await self.connection.execute(
+            f"""
+            SELECT {REFERRAL_COLUMNS}
+            FROM referral_intake
+            WHERE patient_id = %s AND referral_id <> %s
+            ORDER BY received_at DESC, referral_id DESC
+            """,
+            (referral.patient_id, referral.referral_id),
+        )
+        rows = await cursor.fetchall()
+        for row in rows:
+            existing = Referral.model_validate(row)
+            if referrals_match(referral, existing):
+                return existing
+        return None
 
     async def list_all(self) -> list[Referral]:
         cursor = await self.connection.execute(
