@@ -66,8 +66,8 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 
 | Operation | Input | Output | Named errors | SRS trace | Delivery |
 |---|---|---|---|---|---|
-| `record_status_change(referral_id, actor_id, old_status, new_status)` | `referral_id`, `actor_id`, `old_status`, `new_status` | `audit_entry_id`, `occurred_at` | `ReferralNotFound`, `TransactionFailed` | US-07 | Sprint 1 |
-| `list_history(referral_id, actor_id)` | `referral_id`, `actor_id` | entries containing `action`, `actor_user_id`, `old_status`, `new_status`, `changes`, `occurred_at` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` | US-08, US-09 | Sprint 1 |
+| `record_status_change(referral_id, actor_id, old_status, new_status)` | `referral_id`, `actor_id`, `old_status`, `new_status` | `audit_entry_id`, `occurred_at` | `ReferralNotFound`, `TransactionFailed` | US-07 | Sprint 2 |
+| `list_history(referral_id, actor_id)` | `referral_id`, `actor_id` | entries containing `action`, `actor_user_id`, `old_status`, `new_status`, `changes`, `occurred_at` | `ReferralNotFound`, `Forbidden`, `DatabaseUnavailable` | US-08, US-09 | Sprint 2 |
 
 **Data owned:** Append-only `AuditEntry` rows. A failed referral mutation produces no audit row, and a failed audit write rolls back its referral mutation.
 
