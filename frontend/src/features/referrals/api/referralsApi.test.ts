@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { REFERRAL_FIXTURE, SUBMISSION_FIXTURE } from '../testFixtures'
 import {
   createReferral,
+  DuplicateReferralError,
   listReferrals,
   resolveApiUrl,
   updateReferral,
@@ -77,6 +78,50 @@ describe('referralsApi', () => {
         method: 'POST',
         body: JSON.stringify(REFERRAL_FIXTURE),
       }),
+    )
+  })
+
+  it('returns a typed warning when a duplicate is detected', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            detail: {
+              code: 'duplicate_referral',
+              message: 'A referral with matching critical fields already exists.',
+              matching_referral_id: 'CC-2026-0001',
+            },
+          }),
+          { status: 409, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    )
+
+    const error = await createReferral(REFERRAL_FIXTURE).catch(
+      (caught: unknown) => caught,
+    )
+
+    expect(error).toBeInstanceOf(DuplicateReferralError)
+    expect((error as DuplicateReferralError).matchingReferralId).toBe(
+      'CC-2026-0001',
+    )
+  })
+
+  it('adds an explicit duplicate-bypass query when confirmed', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(JSON.stringify(SUBMISSION_FIXTURE), {
+        status: 201,
+        headers: { 'Content-Type': 'application/json' },
+      }),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    await createReferral(REFERRAL_FIXTURE, true)
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      'http://localhost:8000/api/referrals?bypass_duplicate_warning=true',
+      expect.objectContaining({ method: 'POST' }),
     )
   })
 

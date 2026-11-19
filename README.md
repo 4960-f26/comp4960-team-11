@@ -11,9 +11,11 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 - Persist the worksheet's stable Referral ID and complete intake record in PostgreSQL.
 - Browse all records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
 - Open any referral from the pinned Referral ID column, edit its complete intake record in a drawer, and persist the changes with `PUT /api/referrals/{referral_id}`.
+- Stop referrals whose patient, coverage, requested care, urgency, and referring provider fields match an existing record until a coordinator explicitly bypasses the duplicate warning.
 - Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.
+- Send a distinct Discord alert when a coordinator bypasses a duplicate warning, while keeping patient information out of the message.
 
 Only synthetic data may be entered in the class application.
 

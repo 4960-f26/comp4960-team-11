@@ -13,6 +13,7 @@ logger = logging.getLogger(__name__)
 
 DISCORD_API_BASE_URL = "https://discord.com/api/v10"
 COMMUNITYCARE_GREEN = 0x216E57
+COMMUNITYCARE_WARNING = 0xC47A1B
 
 
 class DiscordNotificationError(Exception):
@@ -54,7 +55,12 @@ class DiscordReferralNotifier:
         self.timeout_seconds = timeout_seconds
         self.post_json = post_json or _post_json
 
-    async def notify(self, referral: Referral) -> NotificationResult:
+    async def notify(
+        self,
+        referral: Referral,
+        *,
+        duplicate_warning_bypassed: bool = False,
+    ) -> NotificationResult:
         if not self.bot_token or not self.channel_id:
             logger.warning(
                 "Discord referral notification unavailable "
@@ -63,7 +69,12 @@ class DiscordReferralNotifier:
             return self._fallback_result()
 
         payload: dict[str, object] = {
-            "embeds": [_format_embed(referral)],
+            "embeds": [
+                _format_embed(
+                    referral,
+                    duplicate_warning_bypassed=duplicate_warning_bypassed,
+                )
+            ],
             "allowed_mentions": {"parse": []},
         }
 
@@ -79,7 +90,11 @@ class DiscordReferralNotifier:
                 _validate_discord_response(response, self.channel_id)
                 return NotificationResult(
                     status=NotificationStatus.SENT,
-                    message="Discord notification sent.",
+                    message=(
+                        "Discord duplicate-bypass notification sent."
+                        if duplicate_warning_bypassed
+                        else "Discord notification sent."
+                    ),
                 )
             except DiscordNotificationError as error:
                 last_error = error.code
@@ -104,23 +119,56 @@ class DiscordReferralNotifier:
         )
 
 
-def _format_embed(referral: Referral) -> dict[str, object]:
+def _format_embed(
+    referral: Referral,
+    *,
+    duplicate_warning_bypassed: bool = False,
+) -> dict[str, object]:
+    fields: list[dict[str, object]] = [
+        {
+            "name": "Referral ID",
+            "value": referral.referral_id,
+            "inline": True,
+        },
+        {
+            "name": "Request status",
+            "value": referral.workflow_status,
+            "inline": True,
+        },
+    ]
+    if duplicate_warning_bypassed:
+        fields.extend(
+            [
+                {
+                    "name": "Duplicate warning",
+                    "value": "Bypassed",
+                    "inline": True,
+                },
+                {
+                    "name": "Possible match",
+                    "value": referral.possible_match_referral_id or "Unknown",
+                    "inline": True,
+                },
+            ]
+        )
+
     return {
-        "title": "New referral received",
-        "description": "A referral is ready for coordinator review.",
-        "color": COMMUNITYCARE_GREEN,
-        "fields": [
-            {
-                "name": "Referral ID",
-                "value": referral.referral_id,
-                "inline": True,
-            },
-            {
-                "name": "Request status",
-                "value": referral.workflow_status,
-                "inline": True,
-            },
-        ],
+        "title": (
+            "Duplicate warning bypassed"
+            if duplicate_warning_bypassed
+            else "New referral received"
+        ),
+        "description": (
+            "A coordinator submitted a referral after a duplicate warning."
+            if duplicate_warning_bypassed
+            else "A referral is ready for coordinator review."
+        ),
+        "color": (
+            COMMUNITYCARE_WARNING
+            if duplicate_warning_bypassed
+            else COMMUNITYCARE_GREEN
+        ),
+        "fields": fields,
         "footer": {"text": "CommunityCare Referral Tracker"},
         "timestamp": referral.received_at.isoformat(),
     }

@@ -4,7 +4,24 @@ import type {
 } from '../model/referral'
 
 type ApiErrorBody = {
-  detail?: string | Array<{ loc?: Array<string | number>; msg?: string }>
+  detail?:
+    | string
+    | Array<{ loc?: Array<string | number>; msg?: string }>
+    | {
+        code?: string
+        message?: string
+        matching_referral_id?: string
+      }
+}
+
+export class DuplicateReferralError extends Error {
+  matchingReferralId: string
+
+  constructor(message: string, matchingReferralId: string) {
+    super(message)
+    this.name = 'DuplicateReferralError'
+    this.matchingReferralId = matchingReferralId
+  }
 }
 
 const FIELD_LABELS: Record<string, string> = {
@@ -59,6 +76,18 @@ async function responseError(
   try {
     const body = (await response.json()) as ApiErrorBody
     if (typeof body.detail === 'string') return new Error(body.detail)
+    if (
+      body.detail &&
+      !Array.isArray(body.detail) &&
+      body.detail.code === 'duplicate_referral' &&
+      body.detail.message &&
+      body.detail.matching_referral_id
+    ) {
+      return new DuplicateReferralError(
+        body.detail.message,
+        body.detail.matching_referral_id,
+      )
+    }
     if (Array.isArray(body.detail)) {
       const message = body.detail
         .map((item) => {
@@ -85,8 +114,12 @@ export async function listReferrals(signal?: AbortSignal): Promise<ReferralRecor
 
 export async function createReferral(
   referral: ReferralRecord,
+  bypassDuplicateWarning = false,
 ): Promise<ReferralSubmission> {
-  const response = await fetch(`${API_URL}/api/referrals`, {
+  const query = bypassDuplicateWarning
+    ? '?bypass_duplicate_warning=true'
+    : ''
+  const response = await fetch(`${API_URL}/api/referrals${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(referral),

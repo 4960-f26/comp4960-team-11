@@ -99,3 +99,9 @@ class Referral(ReferralCreate):
 class ReferralSubmission(Referral):
     notification_status: NotificationStatus
     notification_message: str
+
+
+class DuplicateReferralWarning(BaseModel):
+    code: str = "duplicate_referral"
+    message: str = "A referral with matching critical fields already exists."
+    matching_referral_id: str

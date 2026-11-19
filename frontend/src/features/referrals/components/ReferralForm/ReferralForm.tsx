@@ -1,5 +1,8 @@
 import { useState, type FormEvent } from 'react'
-import { createReferral } from '../../api/referralsApi'
+import {
+  createReferral,
+  DuplicateReferralError,
+} from '../../api/referralsApi'
 import {
   EMPTY_REFERRAL_FORM,
   formValuesToPayload,
@@ -7,6 +10,7 @@ import {
   type ReferralSubmission,
 } from '../../model/referral'
 import type { UpdateReferralField } from './ReferralForm.types'
+import { DuplicateReferralWarning } from '../DuplicateReferralWarning/DuplicateReferralWarning'
 import { CoverageSection } from './sections/CoverageSection'
 import { IntakeChecksSection } from './sections/IntakeChecksSection'
 import { ReferralIdentitySection } from './sections/ReferralIdentitySection'
@@ -20,22 +24,31 @@ type ReferralFormProps = {
 export function ReferralForm({ onSubmitted }: ReferralFormProps) {
   const [form, setForm] = useState<ReferralFormValues>(EMPTY_REFERRAL_FORM)
   const [submitError, setSubmitError] = useState('')
+  const [duplicateMatchId, setDuplicateMatchId] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const updateField: UpdateReferralField = (field, value) => {
     setForm((current) => ({ ...current, [field]: value }))
+    setDuplicateMatchId(null)
   }
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
+  async function submitReferral(bypassDuplicateWarning: boolean) {
     setSubmitError('')
     setIsSubmitting(true)
 
     try {
-      const referral = await createReferral(formValuesToPayload(form))
+      const referral = await createReferral(
+        formValuesToPayload(form),
+        bypassDuplicateWarning,
+      )
       onSubmitted(referral)
       setForm(EMPTY_REFERRAL_FORM)
+      setDuplicateMatchId(null)
     } catch (error) {
+      if (error instanceof DuplicateReferralError) {
+        setDuplicateMatchId(error.matchingReferralId)
+        return
+      }
       setSubmitError(
         error instanceof Error
           ? error.message
@@ -44,6 +57,11 @@ export function ReferralForm({ onSubmitted }: ReferralFormProps) {
     } finally {
       setIsSubmitting(false)
     }
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    await submitReferral(false)
   }
 
   return (
@@ -60,6 +78,15 @@ export function ReferralForm({ onSubmitted }: ReferralFormProps) {
           {!isSubmitting && <span aria-hidden="true">→</span>}
         </button>
       </div>
+
+      {duplicateMatchId && (
+        <DuplicateReferralWarning
+          isSubmitting={isSubmitting}
+          matchingReferralId={duplicateMatchId}
+          onBypass={() => void submitReferral(true)}
+          onCancel={() => setDuplicateMatchId(null)}
+        />
+      )}
 
       {submitError && (
         <div className="alert alert-error" role="alert">
