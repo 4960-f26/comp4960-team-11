@@ -3,17 +3,26 @@ import json
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from enum import StrEnum
 from typing import Any
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from backend.models import NotificationStatus, Referral
+from backend.models import NotificationStatus, Referral, ReferralCreate
 
 logger = logging.getLogger(__name__)
 
 DISCORD_API_BASE_URL = "https://discord.com/api/v10"
 COMMUNITYCARE_GREEN = 0x216E57
 COMMUNITYCARE_WARNING = 0xC47A1B
+COMMUNITYCARE_ERROR = 0xA33A32
+
+
+class ReferralNotificationEvent(StrEnum):
+    RECEIVED = "received"
+    DUPLICATE_BLOCKED = "duplicate_blocked"
+    DUPLICATE_BYPASSED = "duplicate_bypassed"
+    SUBMISSION_FAILED = "submission_failed"
 
 
 class DiscordNotificationError(Exception):
@@ -57,22 +66,22 @@ class DiscordReferralNotifier:
 
     async def notify(
         self,
-        referral: Referral,
+        referral: Referral | ReferralCreate,
         *,
-        duplicate_warning_bypassed: bool = False,
+        event: ReferralNotificationEvent = ReferralNotificationEvent.RECEIVED,
     ) -> NotificationResult:
         if not self.bot_token or not self.channel_id:
             logger.warning(
                 "Discord referral notification unavailable "
                 "(reason=bot_not_configured)"
             )
-            return self._fallback_result()
+            return self._fallback_result(event)
 
         payload: dict[str, object] = {
             "embeds": [
                 _format_embed(
                     referral,
-                    duplicate_warning_bypassed=duplicate_warning_bypassed,
+                    event=event,
                 )
             ],
             "allowed_mentions": {"parse": []},
@@ -90,11 +99,7 @@ class DiscordReferralNotifier:
                 _validate_discord_response(response, self.channel_id)
                 return NotificationResult(
                     status=NotificationStatus.SENT,
-                    message=(
-                        "Discord duplicate-bypass notification sent."
-                        if duplicate_warning_bypassed
-                        else "Discord notification sent."
-                    ),
+                    message=_success_message(event),
                 )
             except DiscordNotificationError as error:
                 last_error = error.code
@@ -106,23 +111,28 @@ class DiscordReferralNotifier:
             "(reason=%s, attempts=2)",
             last_error,
         )
-        return self._fallback_result()
+        return self._fallback_result(event)
 
     @staticmethod
-    def _fallback_result() -> NotificationResult:
+    def _fallback_result(event: ReferralNotificationEvent) -> NotificationResult:
+        saved = event in {
+            ReferralNotificationEvent.RECEIVED,
+            ReferralNotificationEvent.DUPLICATE_BYPASSED,
+        }
         return NotificationResult(
             status=NotificationStatus.FALLBACK,
             message=(
-                "Discord notification could not be sent. The referral is saved; "
+                "Discord notification could not be sent. "
+                f"The referral {'is saved' if saved else 'was not saved'}; "
                 "notify coordinators manually."
             ),
         )
 
 
 def _format_embed(
-    referral: Referral,
+    referral: Referral | ReferralCreate,
     *,
-    duplicate_warning_bypassed: bool = False,
+    event: ReferralNotificationEvent = ReferralNotificationEvent.RECEIVED,
 ) -> dict[str, object]:
     fields: list[dict[str, object]] = [
         {
@@ -136,14 +146,25 @@ def _format_embed(
             "inline": True,
         },
     ]
-    if duplicate_warning_bypassed:
+    if event is not ReferralNotificationEvent.RECEIVED:
+        outcome = {
+            ReferralNotificationEvent.DUPLICATE_BLOCKED: "Blocked",
+            ReferralNotificationEvent.DUPLICATE_BYPASSED: "Bypassed",
+            ReferralNotificationEvent.SUBMISSION_FAILED: "Failed",
+        }[event]
+        fields.append(
+            {
+                "name": "Submission outcome",
+                "value": outcome,
+                "inline": True,
+            }
+        )
+    if event in {
+        ReferralNotificationEvent.DUPLICATE_BLOCKED,
+        ReferralNotificationEvent.DUPLICATE_BYPASSED,
+    }:
         fields.extend(
             [
-                {
-                    "name": "Duplicate warning",
-                    "value": "Bypassed",
-                    "inline": True,
-                },
                 {
                     "name": "Possible match",
                     "value": referral.possible_match_referral_id or "Unknown",
@@ -153,25 +174,64 @@ def _format_embed(
         )
 
     return {
-        "title": (
-            "Duplicate warning bypassed"
-            if duplicate_warning_bypassed
-            else "New referral received"
-        ),
-        "description": (
-            "A coordinator submitted a referral after a duplicate warning."
-            if duplicate_warning_bypassed
-            else "A referral is ready for coordinator review."
-        ),
-        "color": (
-            COMMUNITYCARE_WARNING
-            if duplicate_warning_bypassed
-            else COMMUNITYCARE_GREEN
-        ),
+        "title": _event_title(event),
+        "description": _event_description(event),
+        "color": _event_color(event),
         "fields": fields,
         "footer": {"text": "CommunityCare Referral Tracker"},
         "timestamp": referral.received_at.isoformat(),
     }
+
+
+def _event_title(event: ReferralNotificationEvent) -> str:
+    return {
+        ReferralNotificationEvent.RECEIVED: "New referral received",
+        ReferralNotificationEvent.DUPLICATE_BLOCKED: (
+            "Duplicate referral submission blocked"
+        ),
+        ReferralNotificationEvent.DUPLICATE_BYPASSED: "Duplicate warning bypassed",
+        ReferralNotificationEvent.SUBMISSION_FAILED: "Referral submission failed",
+    }[event]
+
+
+def _event_description(event: ReferralNotificationEvent) -> str:
+    return {
+        ReferralNotificationEvent.RECEIVED: (
+            "A referral is ready for coordinator review."
+        ),
+        ReferralNotificationEvent.DUPLICATE_BLOCKED: (
+            "A matching referral was detected and the submission was blocked."
+        ),
+        ReferralNotificationEvent.DUPLICATE_BYPASSED: (
+            "A coordinator submitted a referral after a duplicate warning."
+        ),
+        ReferralNotificationEvent.SUBMISSION_FAILED: (
+            "A referral could not be saved and needs coordinator attention."
+        ),
+    }[event]
+
+
+def _event_color(event: ReferralNotificationEvent) -> int:
+    if event is ReferralNotificationEvent.RECEIVED:
+        return COMMUNITYCARE_GREEN
+    if event is ReferralNotificationEvent.SUBMISSION_FAILED:
+        return COMMUNITYCARE_ERROR
+    return COMMUNITYCARE_WARNING
+
+
+def _success_message(event: ReferralNotificationEvent) -> str:
+    return {
+        ReferralNotificationEvent.RECEIVED: "Discord notification sent.",
+        ReferralNotificationEvent.DUPLICATE_BLOCKED: (
+            "Discord duplicate-blocked notification sent."
+        ),
+        ReferralNotificationEvent.DUPLICATE_BYPASSED: (
+            "Discord duplicate-bypass notification sent."
+        ),
+        ReferralNotificationEvent.SUBMISSION_FAILED: (
+            "Discord submission-failure notification sent."
+        ),
+    }[event]
 
 
 def _message_url(channel_id: str) -> str:

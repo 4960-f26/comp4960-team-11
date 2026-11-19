@@ -63,6 +63,16 @@ class InMemoryReferralRepository:
             None,
         )
 
+    async def get_by_id(self, referral_id: str) -> Referral | None:
+        return next(
+            (
+                referral
+                for referral in self.referrals
+                if referral.referral_id == referral_id
+            ),
+            None,
+        )
+
     async def list_all(self) -> list[Referral]:
         return list(reversed(self.referrals))
 
@@ -148,6 +158,22 @@ async def test_duplicate_referral_can_be_explicitly_bypassed(
     assert response.json()["possible_match_referral_id"] == "CC-2026-0001"
     listed = await client.get("/api/referrals")
     assert len(listed.json()) == 2
+
+
+async def test_existing_referral_id_returns_a_clear_conflict(
+    client: AsyncClient,
+) -> None:
+    payload = referral_payload("CC-2026-0001")
+    await client.post("/api/referrals", json=payload)
+
+    response = await client.post("/api/referrals", json=payload)
+
+    assert response.status_code == 409
+    assert response.json()["detail"] == (
+        "Referral ID CC-2026-0001 already exists. Enter a unique Referral ID."
+    )
+    listed = await client.get("/api/referrals")
+    assert len(listed.json()) == 1
 
 
 async def test_referral_with_different_critical_field_is_not_a_duplicate(
