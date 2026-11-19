@@ -191,13 +191,13 @@ The target is a practical test pyramid focused on the Sprint 1 vertical slice, n
 
 | Layer | Scope | Tools and representative cases | Sprint 1 target (2026-11-19) |
 |---|---|---|---|
-| Unit | Validation, derived issue fields, duplicate decision, status-transition rules, report date boundaries, and authorization policy | `pytest` for backend services; Vitest and Testing Library for frontend API, model, page, and component tests | At least **65% backend statement coverage** for implemented Sprint 1 modules; each implemented rule has a success and failure case |
+| Unit | Validation, derived issue fields, duplicate decision, status-transition rules, report date boundaries, and authorization policy | `pytest` for backend services; Vitest for frontend helpers/components once those tests are added | At least **65% backend statement coverage** for implemented Sprint 1 modules; each implemented rule has a success and failure case |
 | Integration | FastAPI routes, PostgreSQL constraints/migrations, create/search round trip, duplicate warning, role denial, and atomic status-plus-audit transaction | `pytest` + FastAPI/httpx test client against a clean PostgreSQL test database | All Must stories in the tested vertical slice pass; no failed mutation leaves a partial audit state |
 | End-to-end | CUJ-1: authorized staff enter a referral and receive its ID/status; one missing-field or duplicate path | Playwright against the deployed or Compose stack | One successful CUJ-1 path and at least one error path pass on the release candidate |
 
 ### CI gate and branch protection
 
-The existing `.github/workflows/ci.yml` runs on every push and pull request. Its backend job runs locked dependency installation, `ruff check .`, and `pytest -q`; its frontend job runs `npm ci`, ESLint, Vitest, and the Vite production build. Before the Sprint 1 check-in, coverage reporting will be added and the backend job will fail below 65% for implemented Sprint 1 backend modules.
+The existing `.github/workflows/ci.yml` runs on every push and pull request. Its backend job runs locked dependency installation, `ruff check .`, and `pytest -q`; its frontend job runs `npm ci`, ESLint, and the Vite production build. Before the Sprint 1 check-in, coverage reporting will be added and the backend job will fail below 65% for implemented Sprint 1 backend modules.
 
 The repository owner must configure GitHub branch protection for `main` with these rules:
 
