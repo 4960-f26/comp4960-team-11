@@ -1,0 +1,58 @@
+.field {
+  min-width: 0;
+}
+
+.field label {
+  display: block;
+  margin-bottom: 8px;
+  color: #33413c;
+  font-size: 0.8rem;
+  font-weight: 750;
+}
+
+.field label > span:not(.optional) {
+  color: #b5584d;
+}
+
+.optional {
+  margin-left: 6px;
+  color: #8b9691;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  width: 100%;
+  min-height: 46px;
+  border: 1px solid #cad3ce;
+  border-radius: 8px;
+  outline: none;
+  background: #fcfdfc;
+  color: #1d2925;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.field input,
+.field select {
+  padding: 0 13px;
+}
+
+.field textarea {
+  padding: 12px 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: #a0aaa5;
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #338064;
+  box-shadow: 0 0 0 3px rgb(51 128 100 / 13%);
+}

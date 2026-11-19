@@ -11,9 +11,73 @@ DEFAULT_DATABASE_URL = (
     "postgresql://communitycare:communitycare@localhost:5432/communitycare"
 )
 
+REFERRAL_COLUMNS = """
+    referral_id,
+    received_at,
+    site,
+    source_channel,
+    patient_id,
+    payer,
+    plan,
+    service_line,
+    urgency,
+    referring_provider_id,
+    referral_order_present_at_intake,
+    clinical_notes_complete_at_intake,
+    member_id_present_at_intake,
+    authorization_required,
+    authorization_status,
+    missing_information_at_intake,
+    suspected_duplicate_at_intake,
+    any_intake_issue_at_intake,
+    initial_issue_category,
+    workflow_status,
+    assigned_coordinator,
+    last_follow_up_date,
+    days_open,
+    next_action,
+    ready_date,
+    days_to_ready,
+    possible_match_referral_id
+"""
+
+
+def referral_values(referral: ReferralCreate) -> tuple[object, ...]:
+    return (
+        referral.referral_id,
+        referral.received_at,
+        referral.site,
+        referral.source_channel,
+        referral.patient_id,
+        referral.payer,
+        referral.plan,
+        referral.service_line,
+        referral.urgency,
+        referral.referring_provider_id,
+        referral.referral_order_present_at_intake,
+        referral.clinical_notes_complete_at_intake,
+        referral.member_id_present_at_intake,
+        referral.authorization_required,
+        referral.authorization_status,
+        referral.missing_information_at_intake,
+        referral.suspected_duplicate_at_intake,
+        referral.any_intake_issue_at_intake,
+        referral.initial_issue_category,
+        referral.workflow_status,
+        referral.assigned_coordinator,
+        referral.last_follow_up_date,
+        referral.days_open,
+        referral.next_action,
+        referral.ready_date,
+        referral.days_to_ready,
+        referral.possible_match_referral_id,
+    )
+
 
 class ReferralRepository(Protocol):
     async def create(self, referral: ReferralCreate) -> Referral: ...
+
+    async def list_all(self) -> list[Referral]: ...
 
 
 class PostgresReferralRepository:
@@ -22,38 +86,12 @@ class PostgresReferralRepository:
 
     async def create(self, referral: ReferralCreate) -> Referral:
         cursor = await self.connection.execute(
-            """
-            INSERT INTO referrals (
-                patient_id,
-                patient_name,
-                referring_provider,
-                requested_specialist,
-                reason,
-                urgency,
-                supporting_details
-            )
-            VALUES (%s, %s, %s, %s, %s, %s, %s)
-            RETURNING
-                'REF-' || LPAD(id::text, 6, '0') AS referral_id,
-                patient_id,
-                patient_name,
-                referring_provider,
-                requested_specialist,
-                reason,
-                urgency,
-                supporting_details,
-                workflow_status,
-                received_at
+            f"""
+            INSERT INTO referral_intake ({REFERRAL_COLUMNS})
+            VALUES ({", ".join(["%s"] * 27)})
+            RETURNING {REFERRAL_COLUMNS}
             """,
-            (
-                referral.patient_id,
-                referral.patient_name,
-                referral.referring_provider,
-                referral.requested_specialist,
-                referral.reason,
-                referral.urgency,
-                referral.supporting_details,
-            ),
+            referral_values(referral),
         )
         row = await cursor.fetchone()
         await self.connection.commit()
@@ -62,6 +100,17 @@ class PostgresReferralRepository:
             raise RuntimeError("PostgreSQL did not return the created referral")
 
         return Referral.model_validate(row)
+
+    async def list_all(self) -> list[Referral]:
+        cursor = await self.connection.execute(
+            f"""
+            SELECT {REFERRAL_COLUMNS}
+            FROM referral_intake
+            ORDER BY received_at DESC, referral_id DESC
+            """
+        )
+        rows = await cursor.fetchall()
+        return [Referral.model_validate(row) for row in rows]
 
 
 def get_database_url() -> str:
@@ -72,53 +121,58 @@ async def initialize_database() -> None:
     async with await psycopg.AsyncConnection.connect(get_database_url()) as connection:
         await connection.execute(
             """
-            CREATE TABLE IF NOT EXISTS referrals (
-                id BIGSERIAL PRIMARY KEY,
+            CREATE TABLE IF NOT EXISTS referral_intake (
+                referral_id VARCHAR(30) PRIMARY KEY,
+                received_at TIMESTAMPTZ NOT NULL,
+                site VARCHAR(80) NOT NULL,
+                source_channel VARCHAR(80) NOT NULL,
                 patient_id VARCHAR(40) NOT NULL,
-                patient_name VARCHAR(150) NOT NULL,
-                referring_provider VARCHAR(150) NOT NULL,
-                requested_specialist VARCHAR(150) NOT NULL,
-                reason VARCHAR(2000) NOT NULL,
+                payer VARCHAR(100) NOT NULL,
+                plan VARCHAR(100) NOT NULL,
+                service_line VARCHAR(100) NOT NULL,
                 urgency VARCHAR(20) NOT NULL
                     CHECK (urgency IN ('Routine', 'Urgent')),
-                supporting_details VARCHAR(5000),
-                workflow_status VARCHAR(40) NOT NULL DEFAULT 'Received'
-                    CHECK (workflow_status IN (
-                        'Received',
-                        'Needs Information',
-                        'Ready for Review',
-                        'Assigned',
-                        'Scheduled',
-                        'Completed',
-                        'Cancelled'
-                    )),
-                received_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                referring_provider_id VARCHAR(40) NOT NULL,
+                referral_order_present_at_intake BOOLEAN NOT NULL,
+                clinical_notes_complete_at_intake BOOLEAN NOT NULL,
+                member_id_present_at_intake BOOLEAN NOT NULL,
+                authorization_required BOOLEAN NOT NULL,
+                authorization_status VARCHAR(40) NOT NULL,
+                missing_information_at_intake BOOLEAN NOT NULL,
+                suspected_duplicate_at_intake BOOLEAN NOT NULL,
+                any_intake_issue_at_intake BOOLEAN NOT NULL,
+                initial_issue_category VARCHAR(100) NOT NULL,
+                workflow_status VARCHAR(40) NOT NULL CHECK (workflow_status IN (
+                    'Received',
+                    'Awaiting Authorization',
+                    'Closed Complete',
+                    'Duplicate Review',
+                    'Needs Information',
+                    'Ready to Schedule',
+                    'Scheduled'
+                )),
+                assigned_coordinator VARCHAR(100),
+                last_follow_up_date DATE,
+                days_open INTEGER NOT NULL CHECK (days_open >= 0),
+                next_action VARCHAR(500),
+                ready_date DATE,
+                days_to_ready INTEGER CHECK (
+                    days_to_ready IS NULL OR days_to_ready >= 0
+                ),
+                possible_match_referral_id VARCHAR(30)
             )
             """
         )
         await connection.execute(
             """
-            ALTER TABLE referrals
-            ADD COLUMN IF NOT EXISTS patient_name VARCHAR(150)
+            CREATE INDEX IF NOT EXISTS referral_intake_patient_id_index
+            ON referral_intake (patient_id)
             """
         )
         await connection.execute(
             """
-            UPDATE referrals
-            SET patient_name = patient_id
-            WHERE patient_name IS NULL
-            """
-        )
-        await connection.execute(
-            """
-            ALTER TABLE referrals
-            ALTER COLUMN patient_name SET NOT NULL
-            """
-        )
-        await connection.execute(
-            """
-            CREATE INDEX IF NOT EXISTS referrals_patient_id_index
-            ON referrals (patient_id)
+            CREATE INDEX IF NOT EXISTS referral_intake_status_index
+            ON referral_intake (workflow_status, received_at DESC)
             """
         )
 

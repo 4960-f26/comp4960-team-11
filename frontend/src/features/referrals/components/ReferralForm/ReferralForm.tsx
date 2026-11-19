@@ -1,0 +1,72 @@
+import { useState, type FormEvent } from 'react'
+import { createReferral } from '../../api/referralsApi'
+import {
+  EMPTY_REFERRAL_FORM,
+  formValuesToPayload,
+  type ReferralFormValues,
+  type ReferralSubmission,
+} from '../../model/referral'
+import type { UpdateReferralField } from './ReferralForm.types'
+import { CoverageSection } from './sections/CoverageSection'
+import { IntakeChecksSection } from './sections/IntakeChecksSection'
+import { ReferralIdentitySection } from './sections/ReferralIdentitySection'
+import { WorkflowSection } from './sections/WorkflowSection'
+import './ReferralForm.css'
+
+type ReferralFormProps = {
+  onSubmitted: (referral: ReferralSubmission) => void
+}
+
+export function ReferralForm({ onSubmitted }: ReferralFormProps) {
+  const [form, setForm] = useState<ReferralFormValues>(EMPTY_REFERRAL_FORM)
+  const [submitError, setSubmitError] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const updateField: UpdateReferralField = (field, value) => {
+    setForm((current) => ({ ...current, [field]: value }))
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSubmitError('')
+    setIsSubmitting(true)
+
+    try {
+      const referral = await createReferral(formValuesToPayload(form))
+      onSubmitted(referral)
+      setForm(EMPTY_REFERRAL_FORM)
+    } catch (error) {
+      setSubmitError(
+        error instanceof Error
+          ? error.message
+          : 'Unable to submit the referral. Please try again.',
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  return (
+    <form className="referral-form" onSubmit={handleSubmit}>
+      <ReferralIdentitySection form={form} updateField={updateField} />
+      <CoverageSection form={form} updateField={updateField} />
+      <IntakeChecksSection form={form} updateField={updateField} />
+      <WorkflowSection form={form} updateField={updateField} />
+
+      <div className="form-actions">
+        <p><span aria-hidden="true">*</span> Required fields</p>
+        <button disabled={isSubmitting} type="submit">
+          {isSubmitting ? 'Submitting…' : 'Submit referral'}
+          {!isSubmitting && <span aria-hidden="true">→</span>}
+        </button>
+      </div>
+
+      {submitError && (
+        <div className="alert alert-error" role="alert">
+          <strong>Referral not submitted</strong>
+          <span>{submitError}</span>
+        </div>
+      )}
+    </form>
+  )
+}

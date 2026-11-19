@@ -111,8 +111,8 @@ def _format_embed(referral: Referral) -> dict[str, object]:
         "color": COMMUNITYCARE_GREEN,
         "fields": [
             {
-                "name": "Patient",
-                "value": referral.patient_name,
+                "name": "Referral ID",
+                "value": referral.referral_id,
                 "inline": True,
             },
             {

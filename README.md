@@ -1,15 +1,16 @@
 # CommunityCare Referral Tracker
 
-CommunityCare Referral Tracker is a React, FastAPI, and PostgreSQL application for entering and tracking synthetic patient referrals. The currently implemented CUJ-1 slice lets staff submit the core referral intake fields, validates required values, assigns a stable referral ID and `Received` status, displays a save confirmation, and sends a Discord channel notification through a bot.
+CommunityCare Referral Tracker is a React, FastAPI, and PostgreSQL application for entering and tracking synthetic patient referrals. The implemented CUJ-1 slice captures all 27 columns from the instructor's Referral Intake worksheet, validates and stores each record, lists all referrals through the API, and sends a minimal Discord notification through a bot.
 
 Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 
 ## Implemented journey slice
 
-- Enter a synthetic patient name and ID, referring provider, requested specialist, reason, and urgency.
-- Optionally record supporting intake details.
+- Enter every field from the synthetic Referral Intake worksheet.
 - Reject missing, blank, or invalid required values without creating a referral.
-- Persist the referral in PostgreSQL with a generated `REF-######` ID.
+- Persist the worksheet's stable Referral ID and complete intake record in PostgreSQL.
+- Browse all records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
+- Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.
 
@@ -44,6 +45,21 @@ make frontend
 
 Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
 
+Validate the synthetic workbook without changing the database:
+
+```bash
+make import-referrals FILE=/path/to/COMP4960_CommunityCare_Synthetic_Referral_Intake_and_Report.xlsx ARGS=--dry-run
+```
+
+Synchronize its `Referral Intake` sheet into PostgreSQL:
+
+```bash
+make import-referrals FILE=/path/to/COMP4960_CommunityCare_Synthetic_Referral_Intake_and_Report.xlsx
+```
+
+The import uses Referral ID as its upsert key, so rerunning it updates existing
+rows instead of duplicating them. Bulk imports bypass Discord notifications.
+
 Stop the backend and database without deleting the PostgreSQL volume:
 
 ```bash
@@ -74,10 +90,10 @@ The default local values are listed in `example.env`. Override them with environ
 Create a Discord application and bot, give the bot `View Channel` and `Send
 Messages` access to the intended channel, copy `example.env` to a local `.env`,
 and set `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`. Never commit the bot token.
-Discord receives a styled embed containing only the synthetic patient name,
-current request status, and submission timestamp. The adapter does not send the
-patient ID, referral ID, provider, reason, urgency, or supporting details, and it
-disables Discord mentions.
+Discord receives a styled embed containing only the Referral ID, current request
+status, and submission timestamp. The adapter does not send the patient ID,
+coverage, provider, intake checks, or follow-up details, and it disables Discord
+mentions.
 
 When Discord returns an error, the adapter retries once, leaves the referral
 saved, shows staff the manual-notification fallback, and writes a privacy-safe
@@ -87,15 +103,16 @@ use an external uptime monitor to alert on CommunityCare API downtime.
 ## Jack section
 I am a senior at Wentworth Institute of Technology
 
-Run backend linting and tests:
+Run backend linting plus backend and frontend tests:
 
 ```bash
 make check
 ```
 
-Run frontend linting and a production build:
+Run the frontend test suite by itself, frontend linting, and a production build:
 
 ```bash
+make frontend-test
 make frontend-lint
 make frontend-build
 ```

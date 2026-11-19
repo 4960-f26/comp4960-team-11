@@ -1,4 +1,4 @@
-.PHONY: backend build-up check db-down db-up down format frontend frontend-build frontend-lint install lint lint-md test
+.PHONY: backend build-up check db-down db-up down format frontend frontend-build frontend-lint frontend-test import-referrals install lint lint-md test
 
 CYAN := $(shell tput setaf 6 2>/dev/null)
 GREEN := $(shell tput setaf 2 2>/dev/null)
@@ -27,6 +27,10 @@ backend:
 frontend:
 	npm run dev --prefix frontend
 
+import-referrals:
+	@test -n "$(FILE)" || (echo "Usage: make import-referrals FILE=/path/to/workbook.xlsx" && exit 1)
+	uv run python -m backend.import_referrals "$(FILE)" $(ARGS)
+
 lint:
 	uv run ruff check .
 
@@ -38,9 +42,13 @@ format:
 
 test:
 	uv run pytest -q
+	npm run test --prefix frontend
 
 frontend-lint:
 	npm run lint --prefix frontend
+
+frontend-test:
+	npm run test --prefix frontend
 
 frontend-build:
 	npm run build --prefix frontend
