@@ -98,6 +98,19 @@ async def test_postgres_repository_ignores_nonmatching_critical_fields() -> None
     assert result is None
 
 
+async def test_postgres_repository_gets_referral_by_id() -> None:
+    existing_payload = referral_payload("CC-2026-0001")
+    connection = StubConnection(existing_payload)
+    repository = PostgresReferralRepository(connection)  # type: ignore[arg-type]
+
+    result = await repository.get_by_id("CC-2026-0001")
+
+    assert "WHERE referral_id = %s" in connection.query
+    assert connection.parameters == ("CC-2026-0001",)
+    assert result is not None
+    assert result.referral_id == "CC-2026-0001"
+
+
 async def test_postgres_repository_rolls_back_when_referral_is_missing() -> None:
     connection = StubConnection(None)
     repository = PostgresReferralRepository(connection)  # type: ignore[arg-type]

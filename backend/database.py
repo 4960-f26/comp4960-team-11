@@ -80,6 +80,8 @@ class ReferralRepository(Protocol):
 
     async def find_duplicate(self, referral: ReferralCreate) -> Referral | None: ...
 
+    async def get_by_id(self, referral_id: str) -> Referral | None: ...
+
     async def list_all(self) -> list[Referral]: ...
 
     async def update(
@@ -91,43 +93,78 @@ class ReferralNotFoundError(Exception):
     """Raised when a referral cannot be found for an update."""
 
 
+class ReferralPersistenceError(Exception):
+    """Raised when PostgreSQL cannot read or save a referral."""
+
+
+class ReferralAlreadyExistsError(ReferralPersistenceError):
+    """Raised when a referral ID is inserted more than once."""
+
+
 class PostgresReferralRepository:
     def __init__(self, connection: psycopg.AsyncConnection) -> None:
         self.connection = connection
 
     async def create(self, referral: ReferralCreate) -> Referral:
-        cursor = await self.connection.execute(
-            f"""
-            INSERT INTO referral_intake ({REFERRAL_COLUMNS})
-            VALUES ({", ".join(["%s"] * 27)})
-            RETURNING {REFERRAL_COLUMNS}
-            """,
-            referral_values(referral),
-        )
-        row = await cursor.fetchone()
-        await self.connection.commit()
+        try:
+            cursor = await self.connection.execute(
+                f"""
+                INSERT INTO referral_intake ({REFERRAL_COLUMNS})
+                VALUES ({", ".join(["%s"] * 27)})
+                RETURNING {REFERRAL_COLUMNS}
+                """,
+                referral_values(referral),
+            )
+            row = await cursor.fetchone()
+            await self.connection.commit()
+        except psycopg.errors.UniqueViolation as error:
+            await self.connection.rollback()
+            raise ReferralAlreadyExistsError(referral.referral_id) from error
+        except psycopg.Error as error:
+            await self.connection.rollback()
+            raise ReferralPersistenceError(referral.referral_id) from error
 
         if row is None:
-            raise RuntimeError("PostgreSQL did not return the created referral")
+            raise ReferralPersistenceError(
+                "PostgreSQL did not return the created referral"
+            )
 
         return Referral.model_validate(row)
 
     async def find_duplicate(self, referral: ReferralCreate) -> Referral | None:
-        cursor = await self.connection.execute(
-            f"""
-            SELECT {REFERRAL_COLUMNS}
-            FROM referral_intake
-            WHERE patient_id = %s AND referral_id <> %s
-            ORDER BY received_at DESC, referral_id DESC
-            """,
-            (referral.patient_id, referral.referral_id),
-        )
-        rows = await cursor.fetchall()
+        try:
+            cursor = await self.connection.execute(
+                f"""
+                SELECT {REFERRAL_COLUMNS}
+                FROM referral_intake
+                WHERE patient_id = %s AND referral_id <> %s
+                ORDER BY received_at DESC, referral_id DESC
+                """,
+                (referral.patient_id, referral.referral_id),
+            )
+            rows = await cursor.fetchall()
+        except psycopg.Error as error:
+            raise ReferralPersistenceError(referral.referral_id) from error
         for row in rows:
             existing = Referral.model_validate(row)
             if referrals_match(referral, existing):
                 return existing
         return None
+
+    async def get_by_id(self, referral_id: str) -> Referral | None:
+        try:
+            cursor = await self.connection.execute(
+                f"""
+                SELECT {REFERRAL_COLUMNS}
+                FROM referral_intake
+                WHERE referral_id = %s
+                """,
+                (referral_id,),
+            )
+            row = await cursor.fetchone()
+        except psycopg.Error as error:
+            raise ReferralPersistenceError(referral_id) from error
+        return Referral.model_validate(row) if row is not None else None
 
     async def list_all(self) -> list[Referral]:
         cursor = await self.connection.execute(
