@@ -20,21 +20,21 @@ Three measurable SRS quality attributes drive this design:
 
 | Quality attribute from SRS §6 | Target | Design consequence |
 |---|---|---|
-| Performance | After startup, at least 95% of create, search, filter, and status requests complete within 2 seconds with 25 synthetic test users during a 15-minute load test. | The React client calls a stateless FastAPI service; PostgreSQL queries use indexed identifiers and status fields. The Render cold-start risk is handled separately because the target explicitly applies after startup. See the architecture diagram, ADR-001, and Risk 2. |
-| Security / privacy | Every referral endpoint rejects unsigned-in users, and every update endpoint rejects roles without edit permission; no real PII or PHI is used in the class environment. | Access Control is a server-side module applied before all five domain modules. The browser never connects directly to PostgreSQL. Demo and test data come only from the synthetic workbook. See Sections 2–4 and ADR-000. |
+| Performance | After startup, at least 95% of create, search, filter, and status requests complete within 2 seconds with 25 synthetic test users during a 15-minute load test. | The Mac server runs the React frontend, FastAPI service, and PostgreSQL database; indexed identifiers and status fields keep database work bounded. Host availability and resource contention are handled separately because the target explicitly applies after startup. See the architecture diagram, the current deployment decision, and Risk 2. |
+| Security / privacy | Beginning in Sprint 2, every referral endpoint rejects unsigned-in users and every update endpoint rejects roles without edit permission; no real PII or PHI is used in the class environment. | Access Control is a server-side module scheduled for Sprint 2. Until then, the Sprint 1 deployment accepts only synthetic classroom data, the browser never connects directly to PostgreSQL, and the Mac server is protected by host and network controls. See Sections 2–4 and ADR-000. |
 | Auditability | Every successful status change produces exactly one history entry with actor, time, old status, and new status; failed changes produce none. | A status update and its audit event share one PostgreSQL transaction. `AuditEntry` is append-only at the application boundary. See Sections 2–4 and ADR-002. |
 
 ## 2. Architecture Overview — Joshua Nardone
 
 ![Container and component architecture showing the user roles, the five application modules, and PostgreSQL](diagrams/architecture.png)
 
-The browser sends HTTPS/JSON requests only to FastAPI. Access Control authenticates the actor and authorizes the requested operation. The five modules then apply workflow rules and read or write the managed PostgreSQL system of record. Reporting is a read model over referrals and clinics. The instructor workbook is a synthetic seed and design source, not a production integration or runtime dependency. Render and PostgreSQL are real classroom services; all records remain synthetic.
+The browser connects to Caddy on the self-hosted Mac server. Caddy serves the built React frontend and routes API requests to the FastAPI process managed by `launchd`; FastAPI reads and writes the PostgreSQL database on the same host. A self-hosted GitHub Actions runner deploys matching frontend and backend release artifacts after CI succeeds, switches the active release atomically, restarts FastAPI, and rolls back if the health check fails. Reporting is a read model over referrals and clinics. The instructor workbook is a synthetic seed and design source, not a production integration or runtime dependency. All records on the Mac server remain synthetic.
 
-Component names in the diagram match Section 3, and the arrow labels state what crosses each boundary. The service groups the five SRS modules inside one application boundary while preserving module boundaries in code.
+Component names in the diagram match Section 3, and the arrow labels state what crosses each boundary. The service groups the five SRS modules inside one application boundary while preserving module boundaries in code. Access Control is the planned Sprint 2 boundary; Sprint 1 does not include a staff sign-in flow.
 
 ## 3. Component Design — Jack Meyer
 
-Field names below are normalized `snake_case` versions of the instructor workbook's Data Dictionary. Inputs marked optional may be omitted; all other listed inputs are required.
+Field names below are normalized `snake_case` versions of the instructor workbook's Data Dictionary. Inputs marked optional may be omitted; all other listed inputs are required. Interfaces retain `actor_id` where Sprint 2 Access Control will supply it; Sprint 1 uses an internal system actor and does not present a staff sign-in flow.
 
 ### 3.1 Intake & Validation
 
@@ -85,12 +85,12 @@ Field names below are normalized `snake_case` versions of the instructor workboo
 
 ### 3.5 Access Control
 
-**Responsibility:** Authenticate staff and enforce role permissions at the server boundary before referral data or mutations reach another module.
+**Responsibility:** Beginning in Sprint 2, authenticate staff and enforce role permissions at the server boundary before referral data or mutations reach another module.
 
 | Operation | Input | Output | Named errors | SRS trace | Delivery |
 |---|---|---|---|---|---|
-| `sign_in(username, password)` | `username`, `password` | session/token containing `user_id`, `role`, `expires_at` | `InvalidCredentials`, `InactiveUser` | US-13 | Sprint 1 |
-| `authorize(actor_id, permission)` | `actor_id`, operation-specific `permission` | `user_id`, `role`, allowed scope | `Unauthenticated`, `Forbidden`, `InactiveUser` | US-09, US-13, US-14 | Sprint 1 |
+| `sign_in(username, password)` | `username`, `password` | session/token containing `user_id`, `role`, `expires_at` | `InvalidCredentials`, `InactiveUser` | US-13 | Sprint 2 |
+| `authorize(actor_id, permission)` | `actor_id`, operation-specific `permission` | `user_id`, `role`, allowed scope | `Unauthenticated`, `Forbidden`, `InactiveUser` | US-09, US-13, US-14 | Sprint 2 |
 | `assign_role(target_user_id, role, actor_id)` | `target_user_id`, `role`, administrator `actor_id` | `target_user_id`, `role`, `updated_at` | `UserNotFound`, `InvalidRole`, `Forbidden`, `DatabaseUnavailable` | US-15 | Sprint 2 |
 
 **Data owned:** User credentials, roles, active state, and session metadata. Passwords are stored only as hashes; secrets and connection strings come from environment variables.
@@ -134,8 +134,8 @@ The authoritative ADRs remain in `docs/adr/`; this section indexes their archite
 | ADR | Decision and status | Modules / interfaces affected |
 |---|---|---|
 | [ADR-000](adr/000-use-FastAPI-for-API.md) | Use FastAPI for the MVP API — Accepted | All five modules; every HTTPS/JSON operation in Section 3; server-side Access Control |
-| [ADR-001](adr/001-use-render-for-hosting.md) | Host the FastAPI MVP on Render with Uvicorn — Accepted | Deployment container, health check, UI/API boundary, database connection, demo runbook |
-| [ADR-002](adr/002-use-postgresql-for-database.md) | Use managed PostgreSQL as the system of record — Accepted | All persistence interfaces; duplicate query; Search & Status transaction; Audit Trail; Reporting aggregates |
+| Deployment update (supersedes ADR-001 for the current classroom environment) | Host the application and PostgreSQL on a self-managed Mac server with CI-driven releases — Accepted | Self-hosted runner, Caddy, `launchd`, release activation and rollback, health check, database connection, demo runbook |
+| [ADR-002](adr/002-use-postgresql-for-database.md) | Use PostgreSQL as the system of record on the Mac server — Accepted | All persistence interfaces; duplicate query; Search & Status transaction; Audit Trail; Reporting aggregates |
 
 ### ADR-000: FastAPI for the MVP API
 
@@ -145,21 +145,21 @@ The authoritative ADRs remain in `docs/adr/`; this section indexes their archite
 
 **Alternative and revisit condition:** Streamlit was rejected because its data-app interface is a weaker fit for the custom role-aware workflow and separate API. Revisit if the MVP becomes a single-user exploration tool without custom pages or role permissions.
 
-### ADR-001: Render for MVP Hosting
+### Current deployment: self-hosted Mac server
 
-**Context and decision:** The team needs a public, low-cost classroom deployment from GitHub without maintaining a server. The team selected a Render web service running Uvicorn.
+**Context and decision:** The team needs an always-available classroom deployment that releases tested frontend and backend code together. The team selected a self-hosted Apple Silicon Mac. Caddy serves the React build and routes API traffic, `launchd` supervises FastAPI, and a labeled self-hosted GitHub Actions runner activates releases only after the backend and frontend CI jobs pass.
 
-**Tradeoffs:** Git-based deployment, environment variables, managed TLS, and health checks fit the workflow. Free web services spin down after inactivity, the filesystem is ephemeral, and the platform is not approved for real patient data. The first request after idle may take about a minute.
+**Tradeoffs:** The deployment avoids third-party idle shutdowns and supports an atomic release symlink with automatic health-check rollback. The team is responsible for power, network access, host patching, TLS, process supervision, runner security, monitoring, and off-host backups. Hosting the application and database on one Mac also creates a shared failure domain, so the environment remains limited to synthetic classroom data.
 
-**Alternatives and revisit condition:** Railway was rejected because of its limited usage credit; a self-managed VM was rejected because TLS, patching, process supervision, and monitoring would displace MVP work. Revisit if cold starts interfere with demos, always-on response is required, or security/compliance requirements change.
+**Alternatives and revisit condition:** A managed application platform remains an alternative if maintaining the Mac begins to displace feature work. Revisit the decision if the host cannot meet demo availability, automated rollback, backup, or security needs.
 
 ### ADR-002: PostgreSQL for the MVP Database
 
-**Context and decision:** Referrals, users, roles, and audit history require relationships, constraints, concurrency, durable storage, and atomic status/history updates. The team selected a managed PostgreSQL service separate from the web service.
+**Context and decision:** Referrals, users, roles, and audit history require relationships, constraints, concurrency, durable storage, and atomic status/history updates. The team selected PostgreSQL running as a separate database process on the Mac server.
 
-**Tradeoffs:** Constraints and transactions protect integrity, and an external managed database survives web-service restarts. PostgreSQL adds credentials, migrations, network failure modes, and lifecycle management. A free Render database has expiration, capacity, backup, and connection limitations.
+**Tradeoffs:** Constraints and transactions protect integrity, and the database survives application release activation and FastAPI restarts. PostgreSQL adds credentials, migrations, disk-capacity monitoring, backup responsibilities, and a host-level failure mode shared with the application.
 
-**Alternatives and revisit condition:** SQLite was rejected for the deployed MVP because Render's local filesystem is ephemeral and multi-user writes are a weaker fit. JSON/CSV was rejected because it would recreate spreadsheet limitations and force the app to implement integrity and concurrency. Revisit if the system becomes a disposable, single-user prototype or a different provider is required for cost, availability, or compliance.
+**Alternatives and revisit condition:** SQLite was rejected because multi-user writes, relational constraints, and status/audit transactions are a weaker fit. JSON/CSV was rejected because it would recreate spreadsheet limitations and force the app to implement integrity and concurrency. Revisit if the system becomes a disposable, single-user prototype or a separate database host is required for availability or security.
 
 ## 6. UML Behavior Views — Jon Hua-Phan
 
@@ -179,11 +179,11 @@ This remains the Sprint 1 target class view. The implemented first slice now has
 
 | Technical risk | Likelihood / impact | Owner and trigger | Mitigation | Concrete fallback |
 |---|---|---|---|---|
-| A free Render PostgreSQL instance expires after 30 days and lacks managed backups; saved demo data could disappear. | Medium / High | Gabriel Diaz. By **2026-11-05**, record the provision date and expiration date; act no later than seven days before expiration. | Keep migrations and a synthetic seed reproducible; schedule a `pg_dump`; test restore into a clean database before Sprint 1 review. | Upgrade the database or provision a replacement managed PostgreSQL instance, restore the export, rotate `DATABASE_URL`, and run the smoke test. Because all data is synthetic, the final fallback is rebuilding from migrations and seed data. |
-| Render's free web service can cold-start after 15 idle minutes, causing the first demo request to miss the 2-second after-startup target. | High / Medium | Joshua Nardone, before every instructor or stakeholder demo. | Run the health check and CUJ-1 smoke test 10 minutes before the demo; keep a timed local Compose deployment ready. | Demonstrate from the local Compose stack with the same commit and synthetic seed, then provide the Render URL after it becomes healthy. Revisit ADR-001 for a paid always-on plan or Railway if cold starts repeatedly block demos. |
+| The Mac server is the only PostgreSQL host, so disk or hardware failure could remove saved demo data. | Medium / High | Gabriel Diaz, weekly and before each release review. | Keep migrations and the synthetic seed reproducible; schedule `pg_dump` archives, copy them off-host, and test restoration into a clean database before the Sprint review. | Provision PostgreSQL on a replacement host, restore the latest verified dump, rotate `DATABASE_URL`, and run the smoke test. Because all data is synthetic, the final fallback is rebuilding from migrations and seed data. |
+| Power, network, sleep settings, or a failed Mac service could make the classroom deployment unavailable. | Medium / High | Joshua Nardone, before every instructor or stakeholder demo and after every deployment. | Prevent automatic sleep, supervise FastAPI with `launchd`, serve through Caddy, run deployment health checks, and retain the previous release for automatic rollback. | Restart the host services or activate the previous release. If the Mac remains unavailable, demonstrate the same commit and synthetic seed from the local Compose stack while the host is repaired. |
 | A status update could commit without its audit entry during a database or application failure. | Low / High | Jack Meyer, when implementing `update_status`. | Put the Referral update and AuditEntry insert in one PostgreSQL transaction; add integration tests that force the audit insert to fail and assert rollback. | Disable status mutation if the atomic integration test fails. Continue the demo with create/search read paths while the defect is repaired; do not permit unaudited changes. |
 
-These fallbacks refine the proposal's general deployment and data fallbacks using the concrete limitations identified in ADR-001 and ADR-002.
+These fallbacks refine the proposal's general deployment and data fallbacks using the concrete limitations of the Mac host and PostgreSQL.
 
 ## 8. Test Strategy — Joshua Nardone
 
@@ -191,13 +191,13 @@ The target is a practical test pyramid focused on the Sprint 1 vertical slice, n
 
 | Layer | Scope | Tools and representative cases | Sprint 1 target (2026-11-19) |
 |---|---|---|---|
-| Unit | Validation, derived issue fields, duplicate decision, status-transition rules, report date boundaries, and authorization policy | `pytest` for backend services; Vitest for frontend helpers/components once those tests are added | At least **65% backend statement coverage** for implemented Sprint 1 modules; each implemented rule has a success and failure case |
-| Integration | FastAPI routes, PostgreSQL constraints/migrations, create/search round trip, duplicate warning, role denial, and atomic status-plus-audit transaction | `pytest` + FastAPI/httpx test client against a clean PostgreSQL test database | All Must stories in the tested vertical slice pass; no failed mutation leaves a partial audit state |
-| End-to-end | CUJ-1: authorized staff enter a referral and receive its ID/status; one missing-field or duplicate path | Playwright against the deployed or Compose stack | One successful CUJ-1 path and at least one error path pass on the release candidate |
+| Unit | Validation, derived issue fields, duplicate decision, status-transition rules, and report date boundaries | `pytest` for backend services; Vitest for frontend helpers/components once those tests are added | At least **65% backend statement coverage** for implemented Sprint 1 modules; each implemented rule has a success and failure case |
+| Integration | FastAPI routes, PostgreSQL constraints/migrations, create/search round trip, duplicate warning, and atomic status-plus-audit transaction | `pytest` + FastAPI/httpx test client against a clean PostgreSQL test database | All Must stories in the tested vertical slice pass; no failed mutation leaves a partial audit state |
+| End-to-end | CUJ-1: staff enter a synthetic referral and receive its ID/status; one missing-field or duplicate path | Playwright against the deployed or Compose stack | One successful CUJ-1 path and at least one error path pass on the release candidate |
 
 ### CI gate and branch protection
 
-The existing `.github/workflows/ci.yml` runs on every push and pull request. Its backend job runs locked dependency installation, `ruff check .`, and `pytest -q`; its frontend job runs `npm ci`, ESLint, and the Vite production build. Before the Sprint 1 check-in, coverage reporting will be added and the backend job will fail below 65% for implemented Sprint 1 backend modules.
+The existing `.github/workflows/ci.yml` runs on every push and pull request. Its backend job runs locked dependency installation, `ruff check .`, and `pytest -q`; its frontend job runs `npm ci`, ESLint, and the Vite production build. After both jobs pass on `main`, the deploy job runs on the labeled self-hosted Mac runner, downloads the production frontend artifact, activates the matching backend and frontend release, and verifies the local health endpoint. Before the Sprint 1 check-in, coverage reporting will be added and the backend job will fail below 65% for implemented Sprint 1 backend modules.
 
 The repository owner must configure GitHub branch protection for `main` with these rules:
 
