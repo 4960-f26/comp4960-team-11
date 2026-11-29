@@ -118,3 +118,24 @@ button:disabled { cursor: wait; opacity: 0.65; }
   .breadcrumb { margin-bottom: 30px; }
   .page-intro { display: grid; }
 }
+
+.sign-in-card {
+  display: grid;
+  gap: 18px;
+  max-width: 420px;
+  margin: 48px auto 0;
+  padding: 32px;
+  border: 1px solid #dbe6df;
+  border-radius: 14px;
+  background: #fff;
+}
+
+.sign-in-card h1 { font-size: 2.4rem; }
+.sign-in-card label { display: grid; gap: 6px; font-weight: 650; }
+.sign-in-card input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #aebcb4;
+  border-radius: 8px;
+}
+.sign-in-card [role="alert"] { margin: 0; color: #982e2e; }

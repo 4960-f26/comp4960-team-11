@@ -38,7 +38,7 @@ describe('referralsApi', () => {
     await expect(listReferrals()).resolves.toEqual([REFERRAL_FIXTURE])
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:8000/api/referrals',
-      { signal: undefined },
+      { signal: undefined, credentials: 'include' },
     )
   })
 
@@ -56,7 +56,7 @@ describe('referralsApi', () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       'http://localhost:8000/api/referrals',
-      { signal: controller.signal },
+      { signal: controller.signal, credentials: 'include' },
     )
   })
 

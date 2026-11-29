@@ -1,6 +1,9 @@
+import { apiFetch } from '../../auth/authApi'
+export { resolveApiUrl } from '../../auth/authApi'
 import type {
   ReferralRecord,
   ReferralSubmission,
+  WorkflowStatus,
 } from '../model/referral'
 
 type ApiErrorBody = {
@@ -54,18 +57,6 @@ const FIELD_LABELS: Record<string, string> = {
   possible_match_referral_id: 'Possible match referral ID',
 }
 
-export function resolveApiUrl(
-  configuredUrl: string | undefined,
-  isDevelopment: boolean,
-): string {
-  return configuredUrl ?? (isDevelopment ? 'http://localhost:8000' : '')
-}
-
-const API_URL = resolveApiUrl(
-  import.meta.env.VITE_API_URL,
-  import.meta.env.DEV,
-)
-
 async function responseError(
   response: Response,
   action: 'load' | 'submit' | 'update',
@@ -107,7 +98,7 @@ async function responseError(
 }
 
 export async function listReferrals(signal?: AbortSignal): Promise<ReferralRecord[]> {
-  const response = await fetch(`${API_URL}/api/referrals`, { signal })
+  const response = await apiFetch(`/api/referrals`, { signal })
   if (!response.ok) throw await responseError(response, 'load')
   return (await response.json()) as ReferralRecord[]
 }
@@ -119,7 +110,7 @@ export async function createReferral(
   const query = bypassDuplicateWarning
     ? '?bypass_duplicate_warning=true'
     : ''
-  const response = await fetch(`${API_URL}/api/referrals${query}`, {
+  const response = await apiFetch(`/api/referrals${query}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(referral),
@@ -132,8 +123,8 @@ export async function updateReferral(
   referralId: string,
   referral: ReferralRecord,
 ): Promise<ReferralRecord> {
-  const response = await fetch(
-    `${API_URL}/api/referrals/${encodeURIComponent(referralId)}`,
+  const response = await apiFetch(
+    `/api/referrals/${encodeURIComponent(referralId)}`,
     {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -142,4 +133,21 @@ export async function updateReferral(
   )
   if (!response.ok) throw await responseError(response, 'update')
   return (await response.json()) as ReferralRecord
+}
+
+
+export async function updateReferralStatus(
+  referralId: string,
+  workflowStatus: WorkflowStatus,
+): Promise<ReferralRecord> {
+  const response = await apiFetch(
+    `/api/referrals/${encodeURIComponent(referralId)}/status`,
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ workflow_status: workflowStatus }),
+    },
+  )
+  if (!response.ok) throw await responseError(response, 'update')
+  return response.json()
 }

@@ -18,10 +18,11 @@ import { WorkflowSection } from './sections/WorkflowSection'
 import './ReferralForm.css'
 
 type ReferralFormProps = {
+  showWorkflow?: boolean
   onSubmitted: (referral: ReferralSubmission) => void
 }
 
-export function ReferralForm({ onSubmitted }: ReferralFormProps) {
+export function ReferralForm({ onSubmitted, showWorkflow = true }: ReferralFormProps) {
   const [form, setForm] = useState<ReferralFormValues>(EMPTY_REFERRAL_FORM)
   const [submitError, setSubmitError] = useState('')
   const [duplicateMatchId, setDuplicateMatchId] = useState<string | null>(null)
@@ -69,7 +70,7 @@ export function ReferralForm({ onSubmitted }: ReferralFormProps) {
       <ReferralIdentitySection form={form} updateField={updateField} />
       <CoverageSection form={form} updateField={updateField} />
       <IntakeChecksSection form={form} updateField={updateField} />
-      <WorkflowSection form={form} updateField={updateField} />
+      {showWorkflow && <WorkflowSection form={form} updateField={updateField} />}
 
       <div className="form-actions">
         <p><span aria-hidden="true">*</span> Required fields</p>

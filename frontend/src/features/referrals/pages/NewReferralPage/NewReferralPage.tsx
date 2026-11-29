@@ -5,7 +5,7 @@ import { ReferralProgress } from '../../components/ReferralProgress/ReferralProg
 import type { ReferralSubmission } from '../../model/referral'
 import './NewReferralPage.css'
 
-export function NewReferralPage() {
+export function NewReferralPage({ showWorkflow = true }: { showWorkflow?: boolean }) {
   const [savedReferral, setSavedReferral] = useState<ReferralSubmission | null>(null)
 
   return (
@@ -22,7 +22,7 @@ export function NewReferralPage() {
         <div className="privacy-note"><span aria-hidden="true">◆</span>Use synthetic patient information only</div>
       </section>
       <div className="workspace">
-        <ReferralForm onSubmitted={setSavedReferral} />
+        <ReferralForm onSubmitted={setSavedReferral} showWorkflow={showWorkflow} />
         <aside aria-label="Referral submission status">
           {savedReferral ? (
             <ReferralConfirmation onReset={() => setSavedReferral(null)} referral={savedReferral} />

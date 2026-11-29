@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 import pytest
 from httpx2 import ASGITransport, AsyncClient
 
+from backend.access_control import current_user
 from backend.database import ReferralPersistenceError, get_referral_repository
 from backend.duplicate_referrals import referrals_match
 from backend.main import create_app, get_referral_notifier
@@ -14,7 +15,7 @@ from backend.notifications import (
     NotificationResult,
     ReferralNotificationEvent,
 )
-from tests.test_referrals_api import referral_payload
+from tests.test_referrals_api import coordinator, referral_payload
 
 pytestmark = pytest.mark.anyio
 
@@ -104,9 +105,7 @@ async def test_discord_adapter_sends_referral_status_and_timestamp_embed(
         )
     )
 
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=discord_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=discord_post)
 
     result = await notifier.notify(referral)
 
@@ -153,9 +152,7 @@ async def test_discord_adapter_announces_duplicate_warning_bypass(
             body={"id": "discord-message-2", "channel_id": CHANNEL_ID},
         )
     )
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=discord_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=discord_post)
     bypassed_referral = referral.model_copy(
         update={
             "referral_id": "CC-2026-0002",
@@ -217,9 +214,7 @@ async def test_discord_adapter_formats_unsaved_submission_alerts(
             body={"id": "discord-message-3", "channel_id": CHANNEL_ID},
         )
     )
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=discord_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=discord_post)
     attempted_referral = referral.model_copy(
         update={"possible_match_referral_id": "CC-2026-0000"}
     )
@@ -248,9 +243,7 @@ async def test_discord_adapter_retries_malformed_response_then_falls_back(
             body={"id": 123, "channel_id": 456},
         )
     )
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=malformed_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=malformed_post)
 
     result = await notifier.notify(referral)
 
@@ -269,9 +262,7 @@ async def test_discord_rejected_message_submission_falls_back(
             body={"message": "Invalid Form Body"},
         )
     )
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=rejected_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=rejected_post)
 
     result = await notifier.notify(referral)
 
@@ -292,10 +283,9 @@ async def test_discord_api_outage_keeps_referral_submission_working(
             body={"message": "Service unavailable"},
         )
     )
-    notifier = DiscordReferralNotifier(
-        BOT_TOKEN, CHANNEL_ID, post_json=failed_post
-    )
+    notifier = DiscordReferralNotifier(BOT_TOKEN, CHANNEL_ID, post_json=failed_post)
     app = create_app(initialize_schema=False)
+    app.dependency_overrides[current_user] = coordinator
 
     async def override_repository() -> InMemoryReferralRepository:
         return repository
@@ -330,6 +320,7 @@ async def test_duplicate_warning_blocks_then_notifies_on_explicit_bypass() -> No
         message="Discord notification sent.",
     )
     app = create_app(initialize_schema=False)
+    app.dependency_overrides[current_user] = coordinator
 
     async def override_repository() -> InMemoryReferralRepository:
         return repository
@@ -380,6 +371,7 @@ async def test_reused_referral_id_sends_duplicate_blocked_alert() -> None:
         message="Discord duplicate-blocked notification sent.",
     )
     app = create_app(initialize_schema=False)
+    app.dependency_overrides[current_user] = coordinator
 
     async def override_repository() -> InMemoryReferralRepository:
         return repository
@@ -418,6 +410,7 @@ async def test_failed_save_sends_discord_alert_and_returns_readable_error() -> N
         message="Discord submission-failure notification sent.",
     )
     app = create_app(initialize_schema=False)
+    app.dependency_overrides[current_user] = coordinator
 
     async def override_repository() -> FailingRepository:
         return repository
@@ -437,8 +430,7 @@ async def test_failed_save_sends_discord_alert_and_returns_readable_error() -> N
 
     assert response.status_code == 503
     assert response.json()["detail"] == (
-        "The referral could not be saved. "
-        "Please try again or contact a coordinator."
+        "The referral could not be saved. Please try again or contact a coordinator."
     )
     notifier.notify.assert_awaited_once()
     assert notifier.notify.await_args.kwargs == {

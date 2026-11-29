@@ -1,12 +1,14 @@
 from copy import deepcopy
+from uuid import UUID
 
 import pytest
 from httpx2 import ASGITransport, AsyncClient
 
+from backend.access_control import Role, StaffUser, current_user
 from backend.database import ReferralNotFoundError, get_referral_repository
 from backend.duplicate_referrals import referrals_match
 from backend.main import create_app
-from backend.models import Referral, ReferralCreate
+from backend.models import Referral, ReferralCreate, WorkflowStatus
 
 pytestmark = pytest.mark.anyio
 
@@ -76,13 +78,41 @@ class InMemoryReferralRepository:
     async def list_all(self) -> list[Referral]:
         return list(reversed(self.referrals))
 
-    async def update(self, referral_id: str, referral: ReferralCreate) -> Referral:
+    async def update(
+        self,
+        referral_id: str,
+        referral: ReferralCreate,
+        *,
+        actor_id: UUID | None = None,
+    ) -> Referral:
         for index, current in enumerate(self.referrals):
             if current.referral_id == referral_id:
                 updated = Referral.model_validate(referral)
                 self.referrals[index] = updated
                 return updated
         raise ReferralNotFoundError(referral_id)
+
+    async def update_status(
+        self, referral_id: str, status: WorkflowStatus, *, actor_id: UUID
+    ) -> Referral:
+        referral = await self.get_by_id(referral_id)
+        if referral is None:
+            raise ReferralNotFoundError(referral_id)
+        return await self.update(
+            referral_id,
+            referral.model_copy(update={"workflow_status": status}),
+            actor_id=actor_id,
+        )
+
+
+def staff_user(role: Role) -> StaffUser:
+    return StaffUser(
+        user_id=UUID(int=1), username="test-staff", full_name="Test Staff", role=role
+    )
+
+
+async def coordinator() -> StaffUser:
+    return staff_user(Role.COORDINATOR)
 
 
 @pytest.fixture
@@ -99,6 +129,7 @@ async def client() -> AsyncClient:
         return repository
 
     app.dependency_overrides[get_referral_repository] = override_repository
+    app.dependency_overrides[current_user] = coordinator
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as test_client:
@@ -330,3 +361,114 @@ async def test_invalid_workflow_status_is_rejected(client: AsyncClient) -> None:
 
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"][-1] == "workflow_status"
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("GET", "/api/referrals", None),
+        ("POST", "/api/referrals", referral_payload()),
+        ("PUT", "/api/referrals/CC-2026-0001", referral_payload()),
+        (
+            "PATCH",
+            "/api/referrals/CC-2026-0001/status",
+            {"workflow_status": "Scheduled"},
+        ),
+        ("GET", "/api/referrals/CC-2026-0001/history", None),
+    ],
+)
+async def test_referral_endpoints_require_sign_in(method, path, body):
+    app = create_app(initialize_schema=False)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.request(method, path, json=body)
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    ("role", "can_create", "can_edit", "can_update_status"),
+    [
+        (Role.VIEWER, False, False, False),
+        (Role.FRONT_DESK, True, False, False),
+        (Role.CLINICIAN, False, False, True),
+        (Role.COORDINATOR, True, True, True),
+        (Role.MANAGER, False, False, False),
+        (Role.COMPLIANCE, False, False, False),
+        (Role.ADMIN, False, False, False),
+    ],
+)
+async def test_referral_permissions(role, can_create, can_edit, can_update_status):
+    repository = InMemoryReferralRepository()
+    payload = referral_payload()
+    await repository.create(ReferralCreate.model_validate(payload))
+    app = create_app(initialize_schema=False)
+
+    async def override_repository() -> InMemoryReferralRepository:
+        return repository
+
+    async def override_user() -> StaffUser:
+        return staff_user(role)
+
+    app.dependency_overrides[get_referral_repository] = override_repository
+    app.dependency_overrides[current_user] = override_user
+
+    creation = {
+        **referral_payload("CC-2026-0002"),
+        "workflow_status": "Received",
+        "assigned_coordinator": None,
+        "last_follow_up_date": None,
+        "next_action": None,
+        "days_open": 0,
+    }
+    path = "/api/referrals/CC-2026-0001"
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        assert (await client.get("/api/referrals")).status_code == 200
+        create = await client.post(
+            "/api/referrals?bypass_duplicate_warning=true", json=creation
+        )
+        assert create.status_code == (201 if can_create else 403)
+        edit = await client.put(path, json={**payload, "payer": "Updated payer"})
+        assert edit.status_code == (200 if can_edit else 403)
+        status = await client.patch(
+            f"{path}/status", json={"workflow_status": "Scheduled"}
+        )
+        assert status.status_code == (200 if can_update_status else 403)
+        if can_update_status:
+            invalid = await client.patch(
+                f"{path}/status",
+                json={"workflow_status": "Received", "payer": "Unexpected"},
+            )
+            assert invalid.status_code == 422
+        if role == Role.FRONT_DESK:
+            invalid = await client.post(
+                "/api/referrals", json={**creation, "workflow_status": "Scheduled"}
+            )
+            assert invalid.status_code == 403
+        if role != Role.ADMIN:
+            assignment = await client.put(
+                f"/api/auth/users/{UUID(int=1)}/role", json={"role": "admin"}
+            )
+            assert assignment.status_code == 403
+
+    saved = await repository.get_by_id("CC-2026-0001")
+    assert saved is not None
+    assert saved.workflow_status == (
+        "Scheduled" if can_update_status else payload["workflow_status"]
+    )
+    assert saved.payer == ("Updated payer" if can_edit else payload["payer"])
+
+
+async def test_untrusted_browser_origin_cannot_sign_in():
+    app = create_app(initialize_schema=False)
+    async with AsyncClient(
+        transport=ASGITransport(app=app), base_url="http://test"
+    ) as client:
+        response = await client.post(
+            "/api/auth/sign-in",
+            headers={"Origin": "https://untrusted.example"},
+            json={"username": "test-staff", "password": "example-password"},
+        )
+    assert response.status_code == 403

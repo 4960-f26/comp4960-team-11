@@ -1,11 +1,14 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { updateReferral } from '../../api/referralsApi'
+import { updateReferral, updateReferralStatus } from '../../api/referralsApi'
 import {
   formValuesToPayload,
+  WORKFLOW_STATUSES,
+  type WorkflowStatus,
   referralToFormValues,
   type ReferralFormValues,
   type ReferralRecord,
 } from '../../model/referral'
+import { FormControl } from '../FormControl/FormControl'
 import type { UpdateReferralField } from '../ReferralForm/ReferralForm.types'
 import { CoverageSection } from '../ReferralForm/sections/CoverageSection'
 import { IntakeChecksSection } from '../ReferralForm/sections/IntakeChecksSection'
@@ -18,12 +21,14 @@ type ReferralEditDrawerProps = {
   onClose: () => void
   onSaved: (referral: ReferralRecord) => void
   referral: ReferralRecord
+  statusOnly?: boolean
 }
 
 export function ReferralEditDrawer({
   onClose,
   onSaved,
   referral,
+  statusOnly = false,
 }: ReferralEditDrawerProps) {
   const [form, setForm] = useState<ReferralFormValues>(() =>
     referralToFormValues(referral),
@@ -59,10 +64,9 @@ export function ReferralEditDrawer({
     setSaveError('')
     setIsSaving(true)
     try {
-      const updated = await updateReferral(
-        referral.referral_id,
-        formValuesToPayload(form),
-      )
+      const updated = statusOnly
+        ? await updateReferralStatus(referral.referral_id, form.workflowStatus)
+        : await updateReferral(referral.referral_id, formValuesToPayload(form))
       onSaved(updated)
     } catch (error) {
       setSaveError(
@@ -91,7 +95,7 @@ export function ReferralEditDrawer({
         <header className="drawer-header">
           <div>
             <p className="eyebrow">Referral record</p>
-            <h2 id="edit-referral-title">Edit {referral.referral_id}</h2>
+            <h2 id="edit-referral-title">{statusOnly ? 'Change status for' : 'Edit'} {referral.referral_id}</h2>
           </div>
           <button
             aria-label="Close referral editor"
@@ -106,14 +110,26 @@ export function ReferralEditDrawer({
         </header>
 
         <form className="drawer-form" onSubmit={handleSubmit}>
-          <ReferralIdentitySection
-            form={form}
-            referralIdReadOnly
-            updateField={updateField}
-          />
-          <CoverageSection form={form} updateField={updateField} />
-          <IntakeChecksSection form={form} updateField={updateField} />
-          <WorkflowSection form={form} updateField={updateField} />
+          {statusOnly ? (
+            <section className="form-section">
+              <FormControl label="Workflow status" name="status-update" required>
+                <select
+                  id="status-update"
+                  onChange={(event) => updateField('workflowStatus', event.target.value as WorkflowStatus)}
+                  value={form.workflowStatus}
+                >
+                  {WORKFLOW_STATUSES.map((status) => <option key={status}>{status}</option>)}
+                </select>
+              </FormControl>
+            </section>
+          ) : (
+            <>
+              <ReferralIdentitySection form={form} referralIdReadOnly updateField={updateField} />
+              <CoverageSection form={form} updateField={updateField} />
+              <IntakeChecksSection form={form} updateField={updateField} />
+              <WorkflowSection form={form} updateField={updateField} />
+            </>
+          )}
 
           {saveError && (
             <div className="drawer-alert" role="alert">

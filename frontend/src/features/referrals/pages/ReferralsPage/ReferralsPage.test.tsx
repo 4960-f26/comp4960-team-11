@@ -1,13 +1,14 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listReferrals, updateReferral } from '../../api/referralsApi'
+import { listReferrals, updateReferral, updateReferralStatus } from '../../api/referralsApi'
 import { REFERRAL_FIXTURE } from '../../testFixtures'
 import { ReferralsPage } from './ReferralsPage'
 
 vi.mock('../../api/referralsApi', () => ({
   listReferrals: vi.fn(),
   updateReferral: vi.fn(),
+  updateReferralStatus: vi.fn(),
 }))
 
 const listReferralsMock = vi.mocked(listReferrals)
@@ -48,6 +49,33 @@ describe('ReferralsPage', () => {
     )
     expect(screen.getByText('REF-1001')).toBeVisible()
     expect(screen.queryByText('REF-2002')).not.toBeInTheDocument()
+  })
+
+  it('shows the referral status without editing controls for a viewer', async () => {
+    listReferralsMock.mockResolvedValue([REFERRAL_FIXTURE])
+    render(<ReferralsPage role="viewer" />)
+
+    await screen.findByText('REF-1001')
+    expect(screen.getByRole('cell', { name: 'Received' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: /Edit referral|Change status/ })).not.toBeInTheDocument()
+  })
+
+  it('lets a clinician save only the workflow status', async () => {
+    listReferralsMock.mockResolvedValue([REFERRAL_FIXTURE])
+    const statusMock = vi.mocked(updateReferralStatus)
+    statusMock.mockResolvedValue({ ...REFERRAL_FIXTURE, workflow_status: 'Scheduled' })
+    const user = userEvent.setup()
+    render(<ReferralsPage role="clinician" />)
+
+    await user.click(await screen.findByRole('button', { name: 'Change status for referral REF-1001' }))
+    const drawer = within(screen.getByRole('dialog'))
+    expect(drawer.queryByRole('textbox', { name: /Site/ })).not.toBeInTheDocument()
+    await user.selectOptions(drawer.getByRole('combobox', { name: 'Workflow status' }), 'Scheduled')
+    await user.click(drawer.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByRole('cell', { name: 'Scheduled' })).toBeVisible()
+    expect(statusMock).toHaveBeenCalledWith('REF-1001', 'Scheduled')
+    expect(updateReferralMock).not.toHaveBeenCalled()
   })
 
   it('opens the drawer and replaces a row after a successful edit', async () => {
