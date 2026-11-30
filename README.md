@@ -66,7 +66,7 @@ arguments.
 | `clinician` | View referrals and update workflow status |
 | `coordinator` | View, create, edit, and change workflow status |
 | `manager`, `compliance` | View referrals and access the status history API |
-| `admin` | View referrals, access the status history API, and assign staff roles |
+| `admin` | Full access, including creating and editing referrals, changing workflow status, viewing status history, and assigning staff roles |
 
 Coordinators can also access status history. The running app uses a shared
 referral registry for signed-in staff. Administrators can change an existing

@@ -141,7 +141,7 @@ SignedInUser = Annotated[StaffSession, Depends(current_user)]
 
 def require_roles(*roles: Role):
     async def authorize(user: SignedInUser) -> StaffUser:
-        if user.role not in roles:
+        if user.role != Role.ADMIN and user.role not in roles:
             raise HTTPException(403, "Your role does not allow this action.")
         return user
 

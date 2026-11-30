@@ -323,11 +323,7 @@ def create_app(*, initialize_schema: bool = True) -> FastAPI:
         referral_id: str,
         _: Annotated[
             StaffUser,
-            Depends(
-                require_roles(
-                    Role.COORDINATOR, Role.MANAGER, Role.COMPLIANCE, Role.ADMIN
-                )
-            ),
+            Depends(require_roles(Role.COORDINATOR, Role.MANAGER, Role.COMPLIANCE)),
         ],
         repository: Annotated[ReferralRepository, Depends(get_referral_repository)],
     ) -> list[StatusHistoryEntry]:

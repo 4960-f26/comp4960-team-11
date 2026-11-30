@@ -9,7 +9,7 @@ import './ReferralsPage.css'
 
 export function ReferralsPage({ role = 'coordinator' }: { role?: Role }) {
   const statusOnly = role === 'clinician'
-  const canEdit = role === 'coordinator' || statusOnly
+  const canEdit = role === 'coordinator' || role === 'admin' || statusOnly
   const [referrals, setReferrals] = useState<ReferralRecord[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')

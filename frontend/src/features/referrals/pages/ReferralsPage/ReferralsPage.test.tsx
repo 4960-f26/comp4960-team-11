@@ -78,12 +78,12 @@ describe('ReferralsPage', () => {
     expect(updateReferralMock).not.toHaveBeenCalled()
   })
 
-  it('opens the drawer and replaces a row after a successful edit', async () => {
+  it.each(['coordinator', 'admin'] as const)('lets a %s edit a referral and updates the row', async (role) => {
     const updatedReferral = { ...REFERRAL_FIXTURE, site: 'East Clinic' }
     listReferralsMock.mockResolvedValue([REFERRAL_FIXTURE])
     updateReferralMock.mockResolvedValue(updatedReferral)
     const user = userEvent.setup()
-    render(<ReferralsPage />)
+    render(<ReferralsPage role={role} />)
 
     await screen.findByText('REF-1001')
     await user.click(

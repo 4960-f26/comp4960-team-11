@@ -395,7 +395,7 @@ async def test_referral_endpoints_require_sign_in(method, path, body):
         (Role.COORDINATOR, True, True, True),
         (Role.MANAGER, False, False, False),
         (Role.COMPLIANCE, False, False, False),
-        (Role.ADMIN, False, False, False),
+        (Role.ADMIN, True, True, True),
     ],
 )
 async def test_referral_permissions(role, can_create, can_edit, can_update_status):
@@ -415,7 +415,7 @@ async def test_referral_permissions(role, can_create, can_edit, can_update_statu
 
     creation = {
         **referral_payload("CC-2026-0002"),
-        "workflow_status": "Received",
+        "workflow_status": "Scheduled" if role == Role.ADMIN else "Received",
         "assigned_coordinator": None,
         "last_follow_up_date": None,
         "next_action": None,
@@ -430,6 +430,8 @@ async def test_referral_permissions(role, can_create, can_edit, can_update_statu
             "/api/referrals?bypass_duplicate_warning=true", json=creation
         )
         assert create.status_code == (201 if can_create else 403)
+        if role == Role.ADMIN:
+            assert create.json()["workflow_status"] == "Scheduled"
         edit = await client.put(path, json={**payload, "payer": "Updated payer"})
         assert edit.status_code == (200 if can_edit else 403)
         status = await client.patch(

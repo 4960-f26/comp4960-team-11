@@ -71,7 +71,8 @@ export default function App() {
     }
   }
 
-  const canCreate = user?.role === 'front_desk' || user?.role === 'coordinator'
+  const canSetWorkflow = user?.role === 'coordinator' || user?.role === 'admin'
+  const canCreate = user?.role === 'front_desk' || canSetWorkflow
   const page = activePage === 'new' && !canCreate ? 'referrals' : activePage
 
   return (
@@ -97,7 +98,7 @@ export default function App() {
         </main>
       ) : user ? (
         page === 'new'
-          ? <NewReferralPage showWorkflow={user.role === 'coordinator'} />
+          ? <NewReferralPage showWorkflow={canSetWorkflow} />
           : page === 'statusOverview'
             ? <StatusOverviewPage />
             : <ReferralsPage role={user.role} />
