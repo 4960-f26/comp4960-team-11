@@ -320,6 +320,14 @@ async def test_discord_api_outage_keeps_referral_submission_working(
     assert len(repository.referrals) == 1
     assert failed_post.await_count == 2
     assert "reason=http_503, attempts=2" in caplog.text
+    [record] = [
+        record
+        for record in caplog.records
+        if record.name == "backend.notifications"
+    ]
+    assert record.__dict__["event"] == "discord_notification_fallback"
+    assert record.__dict__["reason"] == "http_503"
+    assert record.__dict__["attempts"] == 2
 
 
 async def test_duplicate_warning_blocks_then_notifies_on_explicit_bypass() -> None:

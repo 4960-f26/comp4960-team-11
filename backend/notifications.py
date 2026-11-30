@@ -73,7 +73,12 @@ class DiscordReferralNotifier:
         if not self.bot_token or not self.channel_id:
             logger.warning(
                 "Discord referral notification unavailable "
-                "(reason=bot_not_configured)"
+                "(reason=bot_not_configured)",
+                extra={
+                    "event": "discord_notification_fallback",
+                    "reason": "bot_not_configured",
+                    "attempts": 0,
+                },
             )
             return self._fallback_result(event)
 
@@ -108,8 +113,14 @@ class DiscordReferralNotifier:
 
         logger.warning(
             "Discord referral notification unavailable after retry "
-            "(reason=%s, attempts=2)",
+            "(reason=%s, attempts=%d)",
             last_error,
+            attempt,
+            extra={
+                "event": "discord_notification_fallback",
+                "reason": last_error,
+                "attempts": attempt,
+            },
         )
         return self._fallback_result(event)
 
