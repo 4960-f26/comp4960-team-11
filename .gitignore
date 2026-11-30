@@ -18,6 +18,7 @@ Desktop.ini
 
 # environment variables
 .env
+/frontend/.env.development.local
 
 # Frontend-generated files
 node_modules/
