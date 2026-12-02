@@ -17,17 +17,19 @@ describe('StatusOverviewPage', () => {
 
   it('counts each open workflow status and excludes closed complete referrals', async () => {
     listReferralsMock.mockResolvedValue([
-      REFERRAL_FIXTURE,
-      { ...REFERRAL_FIXTURE, referral_id: 'REF-1002' },
+      { ...REFERRAL_FIXTURE, days_open: 4 },
+      { ...REFERRAL_FIXTURE, referral_id: 'REF-1002', days_open: 11 },
       {
         ...REFERRAL_FIXTURE,
         referral_id: 'REF-1003',
         workflow_status: 'Scheduled',
+        days_open: 20,
       },
       {
         ...REFERRAL_FIXTURE,
         referral_id: 'REF-1004',
         workflow_status: 'Closed Complete',
+        days_open: 99,
       },
     ])
 
@@ -38,7 +40,9 @@ describe('StatusOverviewPage', () => {
     ).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Received' })).toBeVisible()
     expect(screen.getByRole('heading', { name: 'Scheduled' })).toBeVisible()
-    expect(screen.getByText('1', { selector: '.status-count-card p' })).toBeVisible()
+    expect(screen.getByText('11 days')).toBeVisible()
+    expect(screen.getByText('20 days')).toBeVisible()
+    expect(screen.getAllByText('No referrals')).toHaveLength(4)
     expect(
       screen.queryByRole('heading', { name: 'Closed Complete' }),
     ).not.toBeInTheDocument()
