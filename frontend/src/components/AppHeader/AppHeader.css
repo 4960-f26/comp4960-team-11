@@ -89,20 +89,27 @@
 
 @media (max-width: 660px) {
   .site-header {
+    flex-wrap: wrap;
     min-height: 62px;
-    padding: 0 18px;
+    padding: 10px 18px;
+  }
+
+  .header-actions {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+
+  .primary-nav {
+    flex: 1;
+    justify-content: space-between;
   }
 
   .staff-badge {
     font-size: 0;
   }
 
-  .header-actions {
-    gap: 7px;
-  }
-
   .primary-nav a {
-    padding: 8px;
+    padding: 8px 6px;
     font-size: 0.7rem;
   }
 }

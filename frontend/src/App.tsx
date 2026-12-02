@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react'
 import { AppHeader, type AppPage } from './components/AppHeader/AppHeader'
 import { NewReferralPage } from './features/referrals/pages/NewReferralPage/NewReferralPage'
 import { ReferralsPage } from './features/referrals/pages/ReferralsPage/ReferralsPage'
+import { StatusOverviewPage } from './features/referrals/pages/StatusOverviewPage/StatusOverviewPage'
 import './App.css'
 
 function pageFromHash(): AppPage {
-  return window.location.hash === '#referrals' ? 'referrals' : 'new'
+  if (window.location.hash === '#referrals') return 'referrals'
+  if (window.location.hash === '#status-overview') return 'statusOverview'
+  return 'new'
 }
 
 export default function App() {
@@ -22,7 +25,13 @@ export default function App() {
   return (
     <div className="app-shell">
       <AppHeader activePage={activePage} />
-      {activePage === 'referrals' ? <ReferralsPage /> : <NewReferralPage />}
+      {activePage === 'referrals' ? (
+        <ReferralsPage />
+      ) : activePage === 'statusOverview' ? (
+        <StatusOverviewPage />
+      ) : (
+        <NewReferralPage />
+      )}
     </div>
   )
 }

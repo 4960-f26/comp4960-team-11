@@ -1,0 +1,64 @@
+.status-overview-page { width: min(1180px, calc(100% - 48px)); }
+
+.status-overview-intro .record-count {
+  border-color: #cfe2d9;
+  background: #edf8f3;
+  color: #386655;
+}
+
+.status-count-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 16px;
+}
+
+.status-count-card {
+  min-height: 170px;
+  padding: 24px;
+  border: 1px solid #dfe5e1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 16px 45px rgb(36 65 54 / 6%);
+}
+
+.status-count-card h2 {
+  margin-bottom: 20px;
+  color: #53615b;
+  font-size: 0.9rem;
+  font-weight: 720;
+}
+
+.status-count-card p {
+  margin-bottom: 2px;
+  color: #173f33;
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 2.8rem;
+  line-height: 1;
+}
+
+.status-count-card span {
+  color: #75817c;
+  font-size: 0.76rem;
+}
+
+.status-overview-state {
+  display: grid;
+  gap: 7px;
+  padding: 24px;
+  border: 1px solid #dfe5e1;
+  border-radius: 12px;
+  background: #fff;
+  color: #63706b;
+}
+
+.status-overview-error { color: #813d36; }
+
+.status-overview-note {
+  margin: 20px 0 0;
+  color: #75817c;
+  font-size: 0.78rem;
+}
+
+@media (max-width: 660px) {
+  .status-overview-page { width: min(100% - 28px, 600px); }
+}

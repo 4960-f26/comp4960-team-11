@@ -1,6 +1,6 @@
 import './AppHeader.css'
 
-export type AppPage = 'new' | 'referrals'
+export type AppPage = 'new' | 'referrals' | 'statusOverview'
 
 type AppHeaderProps = {
   activePage: AppPage
@@ -26,6 +26,12 @@ export function AppHeader({ activePage }: AppHeaderProps) {
             href="#referrals"
           >
             All referrals
+          </a>
+          <a
+            aria-current={activePage === 'statusOverview' ? 'page' : undefined}
+            href="#status-overview"
+          >
+            Status overview
           </a>
         </nav>
         <div className="staff-badge">

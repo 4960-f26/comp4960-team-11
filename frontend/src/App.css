@@ -72,6 +72,31 @@ h1 {
   line-height: 1.65;
 }
 
+.record-count {
+  display: grid;
+  min-width: 112px;
+  padding: 14px 18px;
+  border: 1px solid #cfe2d9;
+  border-radius: 10px;
+  background: #edf8f3;
+  color: #386655;
+  text-align: center;
+}
+
+.record-count strong {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 1.7rem;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.record-count span {
+  margin-top: 4px;
+  font-size: 0.7rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
 button {
   min-height: 45px;
   padding: 0 19px;
