@@ -45,22 +45,30 @@ export function StatusOverviewPage() {
     const openStatuses = WORKFLOW_STATUSES.filter(
       (status) => !CLOSED_STATUSES.includes(status),
     )
-    const counts = new Map<WorkflowStatus, number>(
-      openStatuses.map((status) => [status, 0]),
+    const statusStats = new Map<
+      WorkflowStatus,
+      { count: number; oldestDaysOpen: number | null }
+    >(
+      openStatuses.map((status) => [
+        status,
+        { count: 0, oldestDaysOpen: null },
+      ]),
     )
 
     for (const referral of referrals) {
-      if (counts.has(referral.workflow_status)) {
-        counts.set(
-          referral.workflow_status,
-          (counts.get(referral.workflow_status) ?? 0) + 1,
-        )
+      const stats = statusStats.get(referral.workflow_status)
+      if (stats) {
+        stats.count += 1
+        stats.oldestDaysOpen =
+          stats.oldestDaysOpen === null
+            ? referral.days_open
+            : Math.max(stats.oldestDaysOpen, referral.days_open)
       }
     }
 
     return openStatuses.map((status) => ({
       status,
-      count: counts.get(status) ?? 0,
+      ...statusStats.get(status)!,
     }))
   }, [referrals])
 
@@ -98,11 +106,19 @@ export function StatusOverviewPage() {
           className="status-count-grid"
           aria-label="Open referrals by status"
         >
-          {statusCounts.map(({ status, count }) => (
+          {statusCounts.map(({ status, count, oldestDaysOpen }) => (
             <article className="status-count-card" key={status}>
               <h2>{status}</h2>
               <p>{count}</p>
               <span>{count === 1 ? 'referral' : 'referrals'}</span>
+              <div className="status-oldest">
+                <span>Oldest waiting</span>
+                <strong>
+                  {oldestDaysOpen === null
+                    ? 'No referrals'
+                    : `${oldestDaysOpen} ${oldestDaysOpen === 1 ? 'day' : 'days'}`}
+                </strong>
+              </div>
             </article>
           ))}
         </section>
