@@ -75,21 +75,18 @@ containing `role`. This ends the target user's existing sessions.
 
 ### Test sign-in
 
-Each role button on the sign-in page fills in its test username. Enter the
-test account password and select **Sign in**. The buttons are available in
-development and hosted builds without frontend configuration.
+Each role button on the sign-in page fills in its test username. For the local
+synthetic database, enter `test` and select **Sign in**.
 
-To create one test account per role in a local synthetic database, run:
+To create the local test accounts or reset their passwords to `test`, run:
 
 ```bash
-read -rsp "Test password (at least 12 characters): " DEMO_STAFF_PASSWORD
-echo
-export DEMO_STAFF_PASSWORD
-docker compose exec -e DEMO_STAFF_PASSWORD backend python -m backend.create_test_staff
+docker compose run --build --rm backend python -m backend.create_test_staff
 ```
 
-The setup skips existing test usernames. For a backend running directly on
-your machine, use
+Use `test` only with synthetic data. For a hosted environment, explicitly set
+`DEMO_STAFF_PASSWORD` to a password of at least 12 characters when running the
+setup. For a backend running directly on your machine, use
 `uv run python -m backend.create_test_staff` with the backend's database settings.
 
 ### Load synthetic referrals

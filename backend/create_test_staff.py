@@ -26,18 +26,16 @@ async def create_test_staff(password: str) -> None:
             """
             INSERT INTO staff_users (username, full_name, role, password_hash)
             VALUES (%s, %s, %s, %s)
-            ON CONFLICT (username) DO NOTHING
+            ON CONFLICT (username) DO UPDATE
+            SET password_hash = EXCLUDED.password_hash, updated_at = now()
             """,
             accounts,
         )
-        created = cursor.rowcount
-    print(
-        f"Created {created} test staff accounts. Skipped {len(accounts) - created} existing usernames."
-    )
+    print(f"Set the password for {len(accounts)} test staff accounts.")
 
 
 if __name__ == "__main__":
-    password = os.environ.get("DEMO_STAFF_PASSWORD", "")
-    if not 12 <= len(password) <= 1024:
-        raise SystemExit("Set DEMO_STAFF_PASSWORD to a password of 12–1024 characters.")
+    password = os.environ.get("DEMO_STAFF_PASSWORD", "test")
+    if password != "test" and not 12 <= len(password) <= 1024:
+        raise SystemExit("Set DEMO_STAFF_PASSWORD to 'test' or a password of 12–1024 characters.")
     asyncio.run(create_test_staff(password))
