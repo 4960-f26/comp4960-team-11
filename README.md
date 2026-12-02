@@ -73,27 +73,24 @@ referral registry for signed-in staff. Administrators can change an existing
 account's role through `PUT /api/auth/users/{user_id}/role` with a JSON object
 containing `role`. This ends the target user's existing sessions.
 
-### Quick sign-in for local testing
+### Test sign-in
 
-With the local backend running, create one test account per role and start the
-frontend with the same test password:
+Each role button on the sign-in page fills in its test username. Enter the
+test account password and select **Sign in**. The buttons are available in
+development and hosted builds without frontend configuration.
+
+To create one test account per role in a local synthetic database, run:
 
 ```bash
 read -rsp "Test password (at least 12 characters): " DEMO_STAFF_PASSWORD
 echo
 export DEMO_STAFF_PASSWORD
 docker compose exec -e DEMO_STAFF_PASSWORD backend python -m backend.create_test_staff
-VITE_DEMO_STAFF_PASSWORD="$DEMO_STAFF_PASSWORD" make frontend
 ```
 
-Use the **Test sign-in** buttons at [localhost:5173](http://localhost:5173) to
-start a staff session. Sign out to choose a different role. The setup skips
-existing test usernames, so reuse the original password when restarting the
-frontend. For a backend running directly on your machine, use
+The setup skips existing test usernames. For a backend running directly on
+your machine, use
 `uv run python -m backend.create_test_staff` with the backend's database settings.
-
-Use this setup with a local synthetic database. The development frontend exposes
-the test password to the browser, and production builds omit the buttons.
 
 ### Load synthetic referrals
 
