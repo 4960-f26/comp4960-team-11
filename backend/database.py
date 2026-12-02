@@ -1,12 +1,13 @@
 import os
 from collections.abc import AsyncIterator
 from typing import Protocol
+from uuid import UUID
 
 import psycopg
 from psycopg.rows import dict_row
 
 from backend.duplicate_referrals import referrals_match
-from backend.models import Referral, ReferralCreate
+from backend.models import Referral, ReferralCreate, StatusHistoryEntry, WorkflowStatus
 
 DEFAULT_DATABASE_URL = (
     "postgresql://communitycare:communitycare@localhost:5432/communitycare"
@@ -85,8 +86,18 @@ class ReferralRepository(Protocol):
     async def list_all(self) -> list[Referral]: ...
 
     async def update(
-        self, referral_id: str, referral: ReferralCreate
+        self,
+        referral_id: str,
+        referral: ReferralCreate,
+        *,
+        actor_id: UUID | None = None,
     ) -> Referral: ...
+
+    async def update_status(
+        self, referral_id: str, status: WorkflowStatus, *, actor_id: UUID
+    ) -> Referral: ...
+
+    async def list_history(self, referral_id: str) -> list[StatusHistoryEntry]: ...
 
 
 class ReferralNotFoundError(Exception):
@@ -177,7 +188,16 @@ class PostgresReferralRepository:
         rows = await cursor.fetchall()
         return [Referral.model_validate(row) for row in rows]
 
-    async def update(self, referral_id: str, referral: ReferralCreate) -> Referral:
+    async def update(
+        self,
+        referral_id: str,
+        referral: ReferralCreate,
+        *,
+        actor_id: UUID | None = None,
+    ) -> Referral:
+        old_status = (
+            await self.lock_status(referral_id) if actor_id is not None else None
+        )
         cursor = await self.connection.execute(
             """
             UPDATE referral_intake
@@ -245,8 +265,72 @@ class PostgresReferralRepository:
             await self.connection.rollback()
             raise ReferralNotFoundError(referral_id)
 
+        updated = Referral.model_validate(row)
+        if actor_id is not None and old_status is not None:
+            await self.record_status_change(
+                referral_id, actor_id, old_status, updated.workflow_status
+            )
         await self.connection.commit()
-        return Referral.model_validate(row)
+        return updated
+
+    async def lock_status(self, referral_id: str) -> WorkflowStatus:
+        cursor = await self.connection.execute(
+            "SELECT workflow_status FROM referral_intake WHERE referral_id = %s FOR UPDATE",
+            (referral_id,),
+        )
+        row = await cursor.fetchone()
+        if row is None:
+            raise ReferralNotFoundError(referral_id)
+        return WorkflowStatus(row["workflow_status"])
+
+    async def record_status_change(
+        self,
+        referral_id: str,
+        actor_id: UUID,
+        old_status: WorkflowStatus,
+        new_status: WorkflowStatus,
+    ) -> None:
+        if old_status != new_status:
+            await self.connection.execute(
+                """
+                INSERT INTO referral_status_history (referral_id, actor_user_id, old_status, new_status)
+                VALUES (%s, %s, %s, %s)
+                """,
+                (referral_id, actor_id, old_status, new_status),
+            )
+
+    async def update_status(
+        self, referral_id: str, status: WorkflowStatus, *, actor_id: UUID
+    ) -> Referral:
+        old_status = await self.lock_status(referral_id)
+        cursor = await self.connection.execute(
+            f"""
+            UPDATE referral_intake SET workflow_status = %s WHERE referral_id = %s
+            RETURNING {REFERRAL_COLUMNS}
+            """,
+            (status, referral_id),
+        )
+        updated = Referral.model_validate(await cursor.fetchone())
+        await self.record_status_change(
+            referral_id, actor_id, old_status, updated.workflow_status
+        )
+        await self.connection.commit()
+        return updated
+
+    async def list_history(self, referral_id: str) -> list[StatusHistoryEntry]:
+        if await self.get_by_id(referral_id) is None:
+            raise ReferralNotFoundError(referral_id)
+        cursor = await self.connection.execute(
+            """
+            SELECT audit_entry_id, actor_user_id, old_status, new_status, occurred_at
+            FROM referral_status_history WHERE referral_id = %s
+            ORDER BY occurred_at, audit_entry_id
+            """,
+            (referral_id,),
+        )
+        return [
+            StatusHistoryEntry.model_validate(row) for row in await cursor.fetchall()
+        ]
 
 
 def get_database_url() -> str:
@@ -254,6 +338,8 @@ def get_database_url() -> str:
 
 
 async def initialize_database() -> None:
+    from backend.access_control import initialize_access_control
+
     async with await psycopg.AsyncConnection.connect(get_database_url()) as connection:
         await connection.execute(
             """
@@ -311,6 +397,8 @@ async def initialize_database() -> None:
             ON referral_intake (workflow_status, received_at DESC)
             """
         )
+
+        await initialize_access_control(connection)
 
 
 async def get_referral_repository() -> AsyncIterator[ReferralRepository]:

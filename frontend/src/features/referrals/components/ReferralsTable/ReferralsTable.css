@@ -60,7 +60,7 @@
   background: #f3f8f5;
 }
 
-.table-scroll tbody tr {
+.table-scroll tbody tr[tabindex] {
   cursor: pointer;
 }
 

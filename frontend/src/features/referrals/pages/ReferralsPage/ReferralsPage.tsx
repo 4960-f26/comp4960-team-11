@@ -1,3 +1,4 @@
+import type { Role } from '../../../auth/authApi'
 import { useEffect, useMemo, useState } from 'react'
 import { listReferrals } from '../../api/referralsApi'
 import { ReferralEditDrawer } from '../../components/ReferralEditDrawer/ReferralEditDrawer'
@@ -6,7 +7,9 @@ import { ReferralsTable } from '../../components/ReferralsTable/ReferralsTable'
 import type { ReferralRecord } from '../../model/referral'
 import './ReferralsPage.css'
 
-export function ReferralsPage() {
+export function ReferralsPage({ role = 'coordinator' }: { role?: Role }) {
+  const statusOnly = role === 'clinician'
+  const canEdit = role === 'coordinator' || role === 'admin' || statusOnly
   const [referrals, setReferrals] = useState<ReferralRecord[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -98,10 +101,11 @@ export function ReferralsPage() {
         )}
         {!isLoading && !loadError && (
           <ReferralsTable
-            onEdit={(referral) => {
+            onEdit={canEdit ? (referral) => {
               setUpdateMessage('')
               setSelectedReferral(referral)
-            }}
+            } : undefined}
+            statusOnly={statusOnly}
             referrals={filteredReferrals}
           />
         )}
@@ -112,6 +116,7 @@ export function ReferralsPage() {
           onClose={() => setSelectedReferral(null)}
           onSaved={handleReferralSaved}
           referral={selectedReferral}
+          statusOnly={statusOnly}
         />
       )}
     </main>

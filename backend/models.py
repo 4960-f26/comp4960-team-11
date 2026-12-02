@@ -1,5 +1,6 @@
 from datetime import UTC, date, datetime
 from enum import StrEnum
+from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
@@ -105,3 +106,17 @@ class DuplicateReferralWarning(BaseModel):
     code: str = "duplicate_referral"
     message: str = "A referral with matching critical fields already exists."
     matching_referral_id: str
+
+
+class ReferralStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    workflow_status: WorkflowStatus
+
+
+class StatusHistoryEntry(BaseModel):
+    audit_entry_id: UUID
+    actor_user_id: UUID
+    old_status: WorkflowStatus
+    new_status: WorkflowStatus
+    occurred_at: datetime

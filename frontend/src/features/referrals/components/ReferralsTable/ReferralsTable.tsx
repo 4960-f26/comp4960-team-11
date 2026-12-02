@@ -50,11 +50,12 @@ function displayValue(referral: ReferralRecord, key: keyof ReferralRecord) {
 }
 
 type ReferralsTableProps = {
-  onEdit: (referral: ReferralRecord) => void
+  statusOnly?: boolean
+  onEdit?: (referral: ReferralRecord) => void
   referrals: ReferralRecord[]
 }
 
-export function ReferralsTable({ onEdit, referrals }: ReferralsTableProps) {
+export function ReferralsTable({ onEdit, referrals, statusOnly }: ReferralsTableProps) {
   return (
     <div className="table-scroll">
       <table>
@@ -69,19 +70,19 @@ export function ReferralsTable({ onEdit, referrals }: ReferralsTableProps) {
           {referrals.map((referral) => (
             <tr
               key={referral.referral_id}
-              onClick={() => onEdit(referral)}
+              onClick={onEdit ? () => onEdit(referral) : undefined}
               onKeyDown={(event) => {
-                if (event.key === 'Enter') onEdit(referral)
+                if (event.key === 'Enter') onEdit?.(referral)
               }}
-              tabIndex={0}
+              tabIndex={onEdit ? 0 : undefined}
             >
               {REFERRAL_COLUMNS.map((column) =>
                 column.key === 'referral_id' ? (
                   <td key={column.key}>
                     <div className="referral-id-cell">
                       <span>{referral.referral_id}</span>
-                      <button
-                        aria-label={`Edit referral ${referral.referral_id}`}
+                      {onEdit && <button
+                        aria-label={`${statusOnly ? 'Change status for' : 'Edit'} referral ${referral.referral_id}`}
                         className="table-edit-button"
                         onClick={(event) => {
                           event.stopPropagation()
@@ -90,8 +91,8 @@ export function ReferralsTable({ onEdit, referrals }: ReferralsTableProps) {
                         onKeyDown={(event) => event.stopPropagation()}
                         type="button"
                       >
-                        Edit
-                      </button>
+                        {statusOnly ? 'Change status' : 'Edit'}
+                      </button>}
                     </div>
                   </td>
                 ) : (

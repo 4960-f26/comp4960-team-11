@@ -9,9 +9,9 @@ Link to our current project: https://comp4960-team-11-0g59.onrender.com/
 - Enter every field from the synthetic Referral Intake worksheet.
 - Reject missing, blank, or invalid required values without creating a referral.
 - Persist the worksheet's stable Referral ID and complete intake record in PostgreSQL.
-- Browse all records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
-- Open any referral from the pinned Referral ID column, edit its complete intake record in a drawer, and persist the changes with `PUT /api/referrals/{referral_id}`.
-- Stop referrals whose patient, coverage, requested care, urgency, and referring provider fields match an existing record until a coordinator explicitly bypasses the duplicate warning.
+- Sign in with a staff account to browse records on the searchable, filterable **All referrals** frontend page or with `GET /api/referrals`.
+- Coordinators can edit a referral from the pinned Referral ID column. Clinicians can update its workflow status. Each status change records the actor, prior status, and new status.
+- Stop referrals whose patient, coverage, requested care, urgency, and referring provider fields match an existing record until the staff member explicitly bypasses the duplicate warning.
 - Idempotently synchronize the 680-row synthetic workbook without sending Discord messages for imported rows.
 - Confirm the saved referral ID, status, patient ID, and received time in the UI.
 - Notify coordinators in Discord after a successful submission. If Discord is unavailable, retry once, keep the saved referral, and show staff a manual-notification fallback.
@@ -47,6 +47,55 @@ make frontend
 ```
 
 Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+
+Create a staff account in the running backend container. The command prompts for
+a password and stores a password hash.
+
+```bash
+docker compose exec backend python -m backend.create_staff demo_coordinator coordinator --full-name "Demo Coordinator"
+```
+
+For a backend running directly on your machine, use the same database settings
+as the backend and run `uv run python -m backend.create_staff` with the same
+arguments.
+
+| Role argument | Referral access |
+|---|---|
+| `viewer` | View referrals and their current status |
+| `front_desk` | View referrals and submit intake with the initial Received status |
+| `clinician` | View referrals and update workflow status |
+| `coordinator` | View, create, edit, and change workflow status |
+| `manager`, `compliance` | View referrals and access the status history API |
+| `admin` | Full access, including creating and editing referrals, changing workflow status, viewing status history, and assigning staff roles |
+
+Coordinators can also access status history. The running app uses a shared
+referral registry for signed-in staff. Administrators can change an existing
+account's role through `PUT /api/auth/users/{user_id}/role` with a JSON object
+containing `role`. This ends the target user's existing sessions.
+
+### Quick sign-in for local testing
+
+With the local backend running, create one test account per role and start the
+frontend with the same test password:
+
+```bash
+read -rsp "Test password (at least 12 characters): " DEMO_STAFF_PASSWORD
+echo
+export DEMO_STAFF_PASSWORD
+docker compose exec -e DEMO_STAFF_PASSWORD backend python -m backend.create_test_staff
+VITE_DEMO_STAFF_PASSWORD="$DEMO_STAFF_PASSWORD" make frontend
+```
+
+Use the **Test sign-in** buttons at [localhost:5173](http://localhost:5173) to
+start a staff session. Sign out to choose a different role. The setup skips
+existing test usernames, so reuse the original password when restarting the
+frontend. For a backend running directly on your machine, use
+`uv run python -m backend.create_test_staff` with the backend's database settings.
+
+Use this setup with a local synthetic database. The development frontend exposes
+the test password to the browser, and production builds omit the buttons.
+
+### Load synthetic referrals
 
 Validate the synthetic workbook without changing the database:
 
@@ -85,6 +134,7 @@ The default local values are listed in `example.env`. Override them with environ
 | `DISCORD_BOT_TOKEN` | Empty | Secret bot token used to authenticate to Discord; an empty value activates the safe fallback |
 | `DISCORD_CHANNEL_ID` | Empty | Discord channel where the bot posts referral notifications |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Comma-separated browser origins allowed by CORS |
+| `SESSION_COOKIE_SECURE` | `true` | Require HTTPS for session cookies. Local Compose sets this to `false` for its HTTP development server. |
 | `VITE_API_URL` | `http://localhost:8000` | API base URL compiled into the frontend |
 | `POSTGRES_DB` | `communitycare` | Local Compose database name |
 | `POSTGRES_USER` | `communitycare` | Local Compose database user |
@@ -112,7 +162,9 @@ tested commit on the self-hosted Mac runner.
 
 The server must have a valid LaunchAgent at
 `~/Library/LaunchAgents/com.joshnardone.comp4960-team11.backend.plist` and the
-application configuration at `~/Sites/comp4960-team11/backend.env`. Deployment
+application configuration at `~/Sites/comp4960-team11/backend.env`. Set
+`FRONTEND_ORIGIN` to the public app origin when a proxy changes the request origin
+seen by FastAPI, and keep the frontend and API on the same site. Deployment
 will bootstrap and enable an unloaded LaunchAgent, but it deliberately will not
 create secrets or terminate an unknown process that occupies port 8000. Backend
 startup errors are written to `~/Sites/comp4960-team11/backend.error.log`.
