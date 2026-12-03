@@ -51,11 +51,12 @@ function displayValue(referral: ReferralRecord, key: keyof ReferralRecord) {
 
 type ReferralsTableProps = {
   statusOnly?: boolean
+  onHistory?: (referral: ReferralRecord) => void
   onEdit?: (referral: ReferralRecord) => void
   referrals: ReferralRecord[]
 }
 
-export function ReferralsTable({ onEdit, referrals, statusOnly }: ReferralsTableProps) {
+export function ReferralsTable({ onEdit, onHistory, referrals, statusOnly }: ReferralsTableProps) {
   return (
     <div className="table-scroll">
       <table>
@@ -81,6 +82,20 @@ export function ReferralsTable({ onEdit, referrals, statusOnly }: ReferralsTable
                   <td key={column.key}>
                     <div className="referral-id-cell">
                       <span>{referral.referral_id}</span>
+                      {onHistory && (
+                        <button
+                          type="button"
+                          className="table-edit-button"
+                          aria-label={`View history for referral ${referral.referral_id}`}
+                          onClick={(event) => {
+                            event.stopPropagation()
+                            onHistory(referral)
+                          }}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          History
+                        </button>
+                      )}
                       {onEdit && <button
                         aria-label={`${statusOnly ? 'Change status for' : 'Edit'} referral ${referral.referral_id}`}
                         className="table-edit-button"

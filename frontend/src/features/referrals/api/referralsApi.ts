@@ -103,6 +103,26 @@ export async function listReferrals(signal?: AbortSignal): Promise<ReferralRecor
   return (await response.json()) as ReferralRecord[]
 }
 
+export type StatusHistoryEntry = {
+  audit_entry_id: string
+  actor_user_id: string
+  old_status: WorkflowStatus
+  new_status: WorkflowStatus
+  occurred_at: string
+}
+
+export async function listReferralHistory(
+  referralId: string,
+  signal?: AbortSignal,
+): Promise<StatusHistoryEntry[]> {
+  const response = await apiFetch(
+    `/api/referrals/${encodeURIComponent(referralId)}/history`,
+    { signal },
+  )
+  if (!response.ok) throw await responseError(response, 'load')
+  return response.json()
+}
+
 export async function createReferral(
   referral: ReferralRecord,
   bypassDuplicateWarning = false,

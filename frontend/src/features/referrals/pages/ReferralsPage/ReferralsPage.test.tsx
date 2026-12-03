@@ -1,15 +1,28 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { listReferrals, updateReferral, updateReferralStatus } from '../../api/referralsApi'
+import { listReferralHistory, listReferrals, updateReferral, updateReferralStatus } from '../../api/referralsApi'
 import { REFERRAL_FIXTURE } from '../../testFixtures'
 import { ReferralsPage } from './ReferralsPage'
 
 vi.mock('../../api/referralsApi', () => ({
+  listReferralHistory: vi.fn(),
   listReferrals: vi.fn(),
   updateReferral: vi.fn(),
   updateReferralStatus: vi.fn(),
 }))
+
+// jsdom does not implement the native modal methods.
+Object.defineProperties(HTMLDialogElement.prototype, {
+  showModal: {
+    value(this: HTMLDialogElement) { this.open = true },
+    configurable: true,
+  },
+  close: {
+    value(this: HTMLDialogElement) { this.open = false },
+    configurable: true,
+  },
+})
 
 const listReferralsMock = vi.mocked(listReferrals)
 const updateReferralMock = vi.mocked(updateReferral)
@@ -57,7 +70,29 @@ describe('ReferralsPage', () => {
 
     await screen.findByText('REF-1001')
     expect(screen.getByRole('cell', { name: 'Received' })).toBeVisible()
-    expect(screen.queryByRole('button', { name: /Edit referral|Change status/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Edit referral|Change status|View history/ })).not.toBeInTheDocument()
+  })
+
+  it('shows the status change, actor and date for a manager', async () => {
+    listReferralsMock.mockResolvedValue([REFERRAL_FIXTURE])
+    vi.mocked(listReferralHistory).mockResolvedValueOnce([{
+      audit_entry_id: 'audit-1',
+      actor_user_id: 'staff-1',
+      old_status: 'Received',
+      new_status: 'Scheduled',
+      occurred_at: '2026-11-18T14:30:00Z',
+    }])
+    const user = userEvent.setup()
+    render(<ReferralsPage role="manager" />)
+
+    await user.click(await screen.findByRole('button', { name: 'View history for referral REF-1001' }))
+    const history = within(screen.getByRole('dialog', { name: 'Status history for REF-1001' }))
+    expect(await history.findByRole('cell', { name: 'staff-1' })).toBeVisible()
+    expect(history.getByRole('cell', { name: 'Received' })).toBeVisible()
+    expect(history.getByRole('cell', { name: 'Scheduled' })).toBeVisible()
+    expect(history.getByRole('time')).toHaveAttribute('datetime', '2026-11-18T14:30:00Z')
+    await user.click(history.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
   })
 
   it('lets a clinician save only the workflow status', async () => {
