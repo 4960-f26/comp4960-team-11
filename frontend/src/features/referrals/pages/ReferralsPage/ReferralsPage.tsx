@@ -5,11 +5,14 @@ import { ReferralEditDrawer } from '../../components/ReferralEditDrawer/Referral
 import { ReferralFilters } from '../../components/ReferralFilters/ReferralFilters'
 import { ReferralsTable } from '../../components/ReferralsTable/ReferralsTable'
 import type { ReferralRecord } from '../../model/referral'
+import { ReferralHistory } from './ReferralHistory'
 import './ReferralsPage.css'
 
 export function ReferralsPage({ role = 'coordinator' }: { role?: Role }) {
   const statusOnly = role === 'clinician'
   const canEdit = role === 'coordinator' || role === 'admin' || statusOnly
+  const canViewHistory = ['coordinator', 'manager', 'compliance', 'admin'].includes(role)
+  const [historyReferralId, setHistoryReferralId] = useState<string | null>(null)
   const [referrals, setReferrals] = useState<ReferralRecord[]>([])
   const [search, setSearch] = useState('')
   const [statusFilter, setStatusFilter] = useState('')
@@ -105,11 +108,19 @@ export function ReferralsPage({ role = 'coordinator' }: { role?: Role }) {
               setUpdateMessage('')
               setSelectedReferral(referral)
             } : undefined}
+            onHistory={canViewHistory ? (referral) => setHistoryReferralId(referral.referral_id) : undefined}
             statusOnly={statusOnly}
             referrals={filteredReferrals}
           />
         )}
       </section>
+      {canViewHistory && historyReferralId && (
+        <ReferralHistory
+          key={historyReferralId}
+          referralId={historyReferralId}
+          onClose={() => setHistoryReferralId(null)}
+        />
+      )}
       {selectedReferral && (
         <ReferralEditDrawer
           key={selectedReferral.referral_id}
