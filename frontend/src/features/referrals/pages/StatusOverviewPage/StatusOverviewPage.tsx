@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { AttentionList } from './AttentionList'
 import { listReferrals } from '../../api/referralsApi'
 import {
   WORKFLOW_STATUSES,
@@ -13,13 +14,18 @@ export function StatusOverviewPage() {
   const [referrals, setReferrals] = useState<ReferralRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
+  const [refresh, setRefresh] = useState(0)
+
+  function refreshReferrals() {
+    setIsLoading(true)
+    setLoadError('')
+    setRefresh((attempt) => attempt + 1)
+  }
 
   useEffect(() => {
     const controller = new AbortController()
 
     async function load() {
-      setIsLoading(true)
-      setLoadError('')
       try {
         setReferrals(await listReferrals(controller.signal))
       } catch (error) {
@@ -39,7 +45,7 @@ export function StatusOverviewPage() {
 
     void load()
     return () => controller.abort()
-  }, [])
+  }, [refresh])
 
   const statusCounts = useMemo(() => {
     const openStatuses = WORKFLOW_STATUSES.filter(
@@ -84,6 +90,9 @@ export function StatusOverviewPage() {
         <div>
           <p className="eyebrow">Referral report</p>
           <h1>Status overview</h1>
+          <button type="button" disabled={isLoading} onClick={refreshReferrals}>
+            Refresh referrals
+          </button>
           <p>See how many referrals are currently in each open workflow status.</p>
         </div>
         <div className="record-count" aria-live="polite">
@@ -123,6 +132,9 @@ export function StatusOverviewPage() {
           ))}
         </section>
       )}
+      <div hidden={isLoading || Boolean(loadError)}>
+        <AttentionList referrals={referrals} closedStatuses={CLOSED_STATUSES} />
+      </div>
       <p className="status-overview-note">
         Closed Complete referrals are excluded from this overview.
       </p>
