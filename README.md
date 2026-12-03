@@ -21,43 +21,66 @@ Only synthetic data may be entered in the class application.
 
 ## Prerequisites
 
-- Python 3.12 or newer
-- [uv](https://docs.astral.sh/uv/)
-- Node.js 22 or newer with npm
-- Docker with Docker Compose
+- [Git](https://git-scm.com/downloads)
+- [Docker Desktop](https://docs.docker.com/desktop/) with Docker Compose
+- [Node.js 22 or newer](https://nodejs.org/) with npm
+- Python 3.12 or newer and [uv](https://docs.astral.sh/uv/) for backend development, tests, and workbook imports (not required for the containerized run below)
 
-## Run locally
+## Clone, configure, and run locally
 
-Install the frontend dependencies:
+Clone the repository and enter its directory:
+
+```bash
+git clone https://github.com/4960-f26/comp4960-team-11.git
+cd comp4960-team-11
+```
+
+Create a local environment file from the provided defaults. On Windows
+PowerShell:
+
+```powershell
+Copy-Item example.env .env
+```
+
+On macOS or Linux, use `cp example.env .env`. The defaults run the local app
+with PostgreSQL and HTTP-only session cookies; no Discord configuration is
+needed. Start Docker Desktop before running Compose commands. To enable Discord
+alerts, set `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID` in `.env` as described
+below.
+
+Install the frontend dependencies and build/start the backend and database:
 
 ```bash
 npm ci --prefix frontend
+docker compose up --build -d --wait backend
 ```
 
-Build and start the FastAPI backend and PostgreSQL database:
+Wait for the API to become healthy:
 
 ```bash
-make build-up
+curl http://localhost:8000/health
 ```
 
-Start the frontend in a second terminal:
+The response should be `{"status":"ok"}`. In a second terminal, start the
+frontend:
 
 ```bash
-make frontend
+npm run dev --prefix frontend
 ```
 
-Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
+Open [http://localhost:5173](http://localhost:5173). FastAPI's interactive API
+documentation is available at [http://localhost:8000/docs](http://localhost:8000/docs).
 
-Create a staff account in the running backend container. The command prompts for
-a password and stores a password hash.
+Create a staff account in another terminal. This prompts for a password and
+confirmation (12 characters minimum) and stores only a password hash:
 
 ```bash
 docker compose exec backend python -m backend.create_staff demo_coordinator coordinator --full-name "Demo Coordinator"
 ```
 
-For a backend running directly on your machine, use the same database settings
-as the backend and run `uv run python -m backend.create_staff` with the same
-arguments.
+Sign in to the app with username `demo_coordinator` and the password you set.
+Create additional accounts by changing the username, role, and full name in the
+command. The available role values and access are:
 
 | Role argument | Referral access |
 |---|---|
@@ -91,16 +114,16 @@ setup. For a backend running directly on your machine, use
 
 ### Load synthetic referrals
 
-Validate the synthetic workbook without changing the database:
+If you have the synthetic workbook, validate it without changing the database:
 
 ```bash
-make import-referrals FILE=/path/to/COMP4960_CommunityCare_Synthetic_Referral_Intake_and_Report.xlsx ARGS=--dry-run
+uv run python -m backend.import_referrals "path/to/workbook.xlsx" --dry-run
 ```
 
 Synchronize its `Referral Intake` sheet into PostgreSQL:
 
 ```bash
-make import-referrals FILE=/path/to/COMP4960_CommunityCare_Synthetic_Referral_Intake_and_Report.xlsx
+uv run python -m backend.import_referrals "path/to/workbook.xlsx"
 ```
 
 The import uses Referral ID as its upsert key, so rerunning it updates existing
@@ -109,34 +132,54 @@ rows instead of duplicating them. Bulk imports bypass Discord notifications.
 Stop the backend and database without deleting the PostgreSQL volume:
 
 ```bash
-make down
+docker compose down
 ```
 
-For backend development without rebuilding its container after every change, install all dependencies and run PostgreSQL and FastAPI separately:
+Saved referrals and staff accounts remain in the PostgreSQL volume when the
+containers are stopped. To remove the database and all saved data as well, run
+`docker compose down --volumes`.
+
+### Optional: run the backend directly on your machine
+
+For backend development without rebuilding its container after every change,
+install the Python dependencies and start PostgreSQL. Compose reads `.env`, but
+a backend started directly with `uv` does not load that file automatically.
+Use the default database connection string or set `DATABASE_URL` in the shell.
+For local HTTP development, also set `SESSION_COOKIE_SECURE=false` before
+starting FastAPI (PowerShell: `$env:SESSION_COOKIE_SECURE = "false"`;
+macOS/Linux: `export SESSION_COOKIE_SECURE=false`).
 
 ```bash
-make install
-make db-up
-make backend
+uv sync --locked
+docker compose up -d db
+uv run uvicorn backend.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The default local values are listed in `example.env`. Override them with environment variables when needed:
+The default PostgreSQL connection string is listed in `example.env` and matches
+the Compose database defaults. In a separate terminal, install frontend
+dependencies with `npm ci --prefix frontend` and run
+`npm run dev --prefix frontend`.
+
+Configuration defaults are listed in `example.env`. Compose reads `.env` from
+the repository root; override values there as needed:
 
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://communitycare:communitycare@localhost:5432/communitycare` | FastAPI's PostgreSQL connection string |
+| `DATABASE_URL` | `postgresql://communitycare:communitycare@localhost:5432/communitycare` | Connection string for a backend run directly on the host. Compose sets its own internal database URL. |
 | `DISCORD_BOT_TOKEN` | Empty | Secret bot token used to authenticate to Discord; an empty value activates the safe fallback |
 | `DISCORD_CHANNEL_ID` | Empty | Discord channel where the bot posts referral notifications |
 | `FRONTEND_ORIGIN` | `http://localhost:5173` | Comma-separated browser origins allowed by CORS |
 | `SESSION_COOKIE_SECURE` | `true` | Require HTTPS for session cookies. Local Compose sets this to `false` for its HTTP development server. |
-| `VITE_API_URL` | `http://localhost:8000` | API base URL compiled into the frontend |
+| `VITE_API_URL` | `http://localhost:8000` | Frontend API URL; set for Vite development in `frontend/.env.development.local`. |
 | `POSTGRES_DB` | `communitycare` | Local Compose database name |
 | `POSTGRES_USER` | `communitycare` | Local Compose database user |
 | `POSTGRES_PASSWORD` | `communitycare` | Local Compose database password |
 
-Create a Discord application and bot, give the bot `View Channel` and `Send
-Messages` access to the intended channel, copy `example.env` to a local `.env`,
-and set `DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID`. Never commit the bot token.
+To enable Discord notifications, create a Discord application and bot, give it
+`View Channel` and `Send Messages` access to the intended channel, and set
+`DISCORD_BOT_TOKEN` and `DISCORD_CHANNEL_ID` in `.env`. Restart the backend
+after changing these values with `docker compose up --build -d --wait backend`.
+Never commit the bot token.
 Discord receives a styled embed containing only the Referral ID, current request
 status, and submission timestamp. The adapter does not send the patient ID,
 coverage, provider, intake checks, or follow-up details, and it disables Discord
@@ -168,27 +211,28 @@ The LaunchAgent must use the label
 `127.0.0.1:8000`; Caddy serves the application and health endpoint on
 `127.0.0.1:3001`.
 
-## Jack section
-I am a senior at Wentworth Institute of Technology
-
 Run backend linting plus backend and frontend tests:
 
 ```bash
-make check
+uv sync --locked
+uv run ruff check .
+uv run pytest -q
+npm ci --prefix frontend
+npm run test --prefix frontend
 ```
 
 Run the frontend test suite by itself, frontend linting, and a production build:
 
 ```bash
-make frontend-test
-make frontend-lint
-make frontend-build
+npm run test --prefix frontend
+npm run lint --prefix frontend
+npm run build --prefix frontend
 ```
 
 Stop the local backend and database without deleting the named PostgreSQL volume:
 
 ```bash
-make down
+docker compose down
 ```
 
 ## Repository documentation
