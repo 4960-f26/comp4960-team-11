@@ -100,7 +100,7 @@ export default function App() {
         page === 'new'
           ? <NewReferralPage showWorkflow={canSetWorkflow} />
           : page === 'statusOverview'
-            ? <StatusOverviewPage />
+            ? <StatusOverviewPage showMonthlyReport={user.role === 'manager' || user.role === 'admin'} />
             : <ReferralsPage role={user.role} />
       ) : (
         <SignInPage onSignedIn={setUser} />

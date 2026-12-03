@@ -82,3 +82,17 @@
 @media (max-width: 660px) {
   .status-overview-page { width: min(100% - 28px, 600px); }
 }
+
+.monthly-report { margin-top: 20px; }
+
+.monthly-report-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+
+.monthly-report-filters label {
+  display: grid;
+  gap: 4px;
+}

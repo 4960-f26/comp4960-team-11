@@ -5,11 +5,12 @@ import {
   type ReferralRecord,
   type WorkflowStatus,
 } from '../../model/referral'
+import { MonthlyReport } from './MonthlyReport'
 import './StatusOverviewPage.css'
 
 const CLOSED_STATUSES: WorkflowStatus[] = ['Closed Complete']
 
-export function StatusOverviewPage() {
+export function StatusOverviewPage({ showMonthlyReport = false }: { showMonthlyReport?: boolean }) {
   const [referrals, setReferrals] = useState<ReferralRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
@@ -126,6 +127,7 @@ export function StatusOverviewPage() {
       <p className="status-overview-note">
         Closed Complete referrals are excluded from this overview.
       </p>
+      {showMonthlyReport && !isLoading && !loadError && <MonthlyReport referrals={referrals} />}
     </main>
   )
 }

@@ -57,8 +57,9 @@ describe('StatusOverviewPage', () => {
   it('shows an explicit error when referral statuses cannot be loaded', async () => {
     listReferralsMock.mockRejectedValue(new Error('Service unavailable'))
 
-    render(<StatusOverviewPage />)
+    render(<StatusOverviewPage showMonthlyReport />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Service unavailable')
+    expect(screen.queryByRole('heading', { name: 'Monthly status report' })).not.toBeInTheDocument()
   })
 })
