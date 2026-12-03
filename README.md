@@ -203,4 +203,4 @@ make down
 
 ## Current limitations
 
-This is the first referral intake slice, not the complete MVP. Duplicate review, authentication and authorization, audited status-transition rules, history, and reporting are not implemented yet. API tests replace PostgreSQL with an in-memory repository so CI remains isolated; the local Compose stack exercises the real PostgreSQL path. Never use real PII or PHI in this class environment.
+The application implements the SRS's referral intake, search and filtering, role-based access, status updates, audit history, and monthly reporting features. The implemented workflow statuses and fixed-field duplicate warning differ from some proposed SRS details and have not been validated with clinic stakeholders. Reporting shows current status counts for a received month but does not preserve historical month-end status or support exports and the SRS's clinic totals remain limited. The SRS's external integrations, PCP or patient accounts, and native mobile apps are not implemented, and real PII or PHI must not be used.
