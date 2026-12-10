@@ -14,78 +14,78 @@
 
 ## README Complete
 
-- [ ] States what the project is: one paragraph, plain language, no unexplained jargon
-- [ ] "Run locally" is ≤5 steps and actually works when followed exactly as written
-- [ ] "Deploy" is documented: target platform, command/pipeline, and any manual steps
-- [ ] "What works" lists the CUJ(s)/features that function end-to-end
-- [ ] "Known not working" lists broken or incomplete features: honestly, not vaguely
-- [ ] At least one screenshot (or short GIF) of the running app is included
+- [X] States what the project is: one paragraph, plain language, no unexplained jargon
+- [X] "Run locally" is ≤5 steps and actually works when followed exactly as written
+- [X] "Deploy" is documented: target platform, command/pipeline, and any manual steps
+- [X] "What works" lists the CUJ(s)/features that function end-to-end
+- [X] "Known not working" lists broken or incomplete features: honestly, not vaguely
+- [X] At least one screenshot (or short GIF) of the running app is included
 
 ## Runs Cold
 
-- [ ] Fresh clone (new machine, or a truly empty directory) → documented steps → app starts: no undocumented magic
-- [ ] `.env.example` is present and lists every required variable (placeholder values, never real ones)
-- [ ] Real `.env` is git-ignored and was never committed
-- [ ] Setup steps match the actual stack's entry point (e.g., `uvicorn` for FastAPI, `streamlit run` for Streamlit): no stale commands
-- [ ] Someone who did **not** write the setup steps has run them cold, from scratch, and confirmed it works
+- [X] Fresh clone (new machine, or a truly empty directory) → documented steps → app starts: no undocumented magic
+- [X] `.env.example` is present and lists every required variable (placeholder values, never real ones)
+- [X] Real `.env` is git-ignored and was never committed
+- [X] Setup steps match the actual stack's entry point (e.g., `uvicorn` for FastAPI, `streamlit run` for Streamlit): no stale commands
+- [X] Someone who did **not** write the setup steps has run them cold, from scratch, and confirmed it works
 
 ## Secrets
 
-- [ ] No API keys, tokens, passwords, or credentials in any tracked file
-- [ ] History checked too, not just the current tree: a "deleted" secret still lives in git log/blame until scrubbed
-- [ ] Anything that was ever pushed has been rotated/revoked, not just removed from the latest commit (see L15/L18)
-- [ ] Secrets load from environment / git-ignored `.env`, never hardcoded
+- [X] No API keys, tokens, passwords, or credentials in any tracked file
+- [X] History checked too, not just the current tree: a "deleted" secret still lives in git log/blame until scrubbed
+- [X] Anything that was ever pushed has been rotated/revoked, not just removed from the latest commit (see L15/L18)
+- [X] Secrets load from environment / git-ignored `.env`, never hardcoded
 
 ## Tests & CI
 
-- [ ] Test suite runs locally with one documented command
-- [ ] CI is green on `main` right now, not "was green last week"
-- [ ] `main` is protected (PR-only, required review, required CI check), confirmed active, not just set once
-- [ ] How to run tests is documented in the README
-- [ ] Coverage is noted somewhere (README, CI output, report): treated as a signal, not gamed for a number
+- [X] Test suite runs locally with one documented command
+- [X] CI is green on `main` right now, not "was green last week"
+- [X] `main` is protected (PR-only, required review, required CI check), confirmed active, not just set once
+- [X] How to run tests is documented in the README
+- [X] Coverage is noted somewhere (README, CI output, report): treated as a signal, not gamed for a number
 
 ## Data
 
-- [ ] Only synthetic or explicitly approved data is used or committed: no real PII, anywhere, ever
-- [ ] Seed/sample data ships with the repo or loads via a documented script
-- [ ] The steps to load seed data match what the README's setup steps actually run
+- [X] Only synthetic or explicitly approved data is used or committed: no real PII, anywhere, ever
+- [X] Seed/sample data ships with the repo or loads via a documented script
+- [X] The steps to load seed data match what the README's setup steps actually run
 
 ## Architecture & Decisions
 
-- [ ] Design doc reflects the as-built system, not the original plan: the walking skeleton proved the architecture; this doc now describes what actually shipped
-- [ ] `docs/adr/NNN-*.md` is current: minimum 3 ADRs, one per consequential decision
-- [ ] Superseded ADRs are marked `Superseded by ADR-XXX` in the Status field, not deleted
-- [ ] Design Doc's ADR section summarizes the files in `docs/adr/`; the files remain the source of truth
+- [X] Design doc reflects the as-built system, not the original plan: the walking skeleton proved the architecture; this doc now describes what actually shipped
+- [X] `docs/adr/NNN-*.md` is current: minimum 3 ADRs, one per consequential decision
+- [X] Superseded ADRs are marked `Superseded by ADR-XXX` in the Status field, not deleted
+- [X] Design Doc's ADR section summarizes the files in `docs/adr/`; the files remain the source of truth
 
 ## Issues / Board
 
-- [ ] Remaining/incomplete work is triaged on the issue board, not just known in someone's head
-- [ ] Known bugs are filed as visible issues, not hidden or quietly worked around
-- [ ] The "known limitations" list in the final report matches the open-issues list: same story, both places
+- [X] Remaining/incomplete work is triaged on the issue board, not just known in someone's head
+- [X] Known bugs are filed as visible issues, not hidden or quietly worked around
+- [X] The "known limitations" list in the final report matches the open-issues list: same story, both places
 
 ## Tool-Use Record
 
-- [ ] If AI was used, `AI_LOG.md` is at the repo root and current: every substantial Category 1 contribution was logged as it happened, not reconstructed after the fact
-- [ ] If AI was used for Category 2 work, each affected document carries: *"Created with assistance from [tool] for [purpose]; verified by [name(s)] using [method]."*
-- [ ] If no AI was used, `HANDOFF.md` includes a one-sentence no-use statement instead of an empty or invented log
-- [ ] Category 3 (No AI) work was respected; nothing prohibited or disclosure-worthy was silently omitted
-- [ ] No secrets, credentials, restricted data, or personal data appear in any prompt, transcript, attribution, or log entry
+- [X] If AI was used, `AI_LOG.md` is at the repo root and current: every substantial Category 1 contribution was logged as it happened, not reconstructed after the fact
+- [X] If AI was used for Category 2 work, each affected document carries: *"Created with assistance from [tool] for [purpose]; verified by [name(s)] using [method]."*
+- [X] If no AI was used, `HANDOFF.md` includes a one-sentence no-use statement instead of an empty or invented log
+- [X] Category 3 (No AI) work was respected; nothing prohibited or disclosure-worthy was silently omitted
+- [X] No secrets, credentials, restricted data, or personal data appear in any prompt, transcript, attribution, or log entry
 
 ## Repo Hygiene
 
-- [ ] `LICENSE`, `RIGHTS.md`, or `NOTICE` is present as appropriate for the pathway and states who may use the code and data
-- [ ] Partner-facing work is **not** assigned an open-source license unless the project owner and instructor gave written authorization
-- [ ] No large junk or binaries committed (build output, `node_modules`, IDE files, datasets): `.gitignore` actually covers them
-- [ ] `.gitignore` is sane and matches the stack
-- [ ] Commit history follows the `feat:` / `fix:` / `refactor:` convention (or documents why not)
-- [ ] Final release is tagged (e.g., `v1.0`) at the exact commit being handed off / graded
+- [X] `LICENSE`, `RIGHTS.md`, or `NOTICE` is present as appropriate for the pathway and states who may use the code and data
+- [X] Partner-facing work is **not** assigned an open-source license unless the project owner and instructor gave written authorization
+- [X] No large junk or binaries committed (build output, `node_modules`, IDE files, datasets): `.gitignore` actually covers them
+- [X] `.gitignore` is sane and matches the stack
+- [X] Commit history follows the `feat:` / `fix:` / `refactor:` convention (or documents why not)
+- [X] Final release is tagged (e.g., `v1.0`) at the exact commit being handed off / graded
 
 ## Handoff Notes
 
-- [ ] Who owned what is documented: module/area, not just a name
-- [ ] A new developer's "day one" path is written: what to read first, what to run first, who to ask
-- [ ] Next steps / "what we'd do with one more sprint" is listed
-- [ ] This checklist itself is filled out and committed, not just completed in someone's head
+- [X] Who owned what is documented: module/area, not just a name
+- [X] A new developer's "day one" path is written: what to read first, what to run first, who to ask
+- [X] Next steps / "what we'd do with one more sprint" is listed
+- [X] This checklist itself is filled out and committed, not just completed in someone's head
 
 ---
 
